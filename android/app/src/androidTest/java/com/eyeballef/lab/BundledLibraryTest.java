@@ -4,8 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.util.Log;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -16,18 +18,21 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class BundledLibraryTest {
 
+    /** Limit for each step. Raise it for an emulator without hardware acceleration: -e stepSeconds 900 */
+    private static final long STEP_SECONDS = Long.parseLong(InstrumentationRegistry.getArguments().getString("stepSeconds", "120"));
+
     private static String js(ActivityScenario<MainActivity> scenario, String code) throws InterruptedException {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<String> out = new AtomicReference<>("null");
         scenario.onActivity(a -> a.getBridge().getWebView().evaluateJavascript(code, v -> { out.set(v); done.countDown(); }));
-        assertTrue("The WebView did not answer", done.await(20, TimeUnit.SECONDS));
+        assertTrue("The WebView did not answer", done.await(STEP_SECONDS, TimeUnit.SECONDS));
         return out.get();
     }
 
     private static void waitFor(ActivityScenario<MainActivity> s, String what, String condition) throws InterruptedException {
-        long end = System.currentTimeMillis() + 120_000;
+        long end = System.currentTimeMillis() + STEP_SECONDS * 1000;
         while (System.currentTimeMillis() < end) {
-            if ("true".equals(js(s, "!!(" + condition + ")"))) return;
+            if ("true".equals(js(s, "!!(" + condition + ")"))) { Log.i("BundledLibraryTest", "Passed: " + what); return; }
             Thread.sleep(500);
         }
         assertEquals(what, "true", js(s, "document.body.innerText"));
