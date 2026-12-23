@@ -43,6 +43,16 @@ android {
     }
 }
 
+// Release builds, whether from npm, Gradle or Android Studio, stop unless the synced case pack is an approved release pack.
+tasks.register('checkCasePack') {
+    def index = file('src/main/assets/public/content/index.json')
+    doLast {
+        if (!index.exists()) throw new GradleException('No case pack found. Run "npm run build:release" and "npx cap sync android" first.')
+        if (new groovy.json.JsonSlurper().parse(index).kind != 'release') throw new GradleException('This build holds nonclinical test patterns. Run "npm run build:release" and "npx cap sync android" before a release build.')
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn 'checkCasePack' }
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'

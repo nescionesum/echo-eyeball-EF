@@ -57,7 +57,7 @@ export const MOTION_INFO: Record<Motion, { label: string; definition: string }> 
   normal: { label: 'Normal', definition: 'Normal inward motion and systolic thickening.' },
   hypokinesis: { label: 'Hypokinesis', definition: 'Reduced systolic thickening.' },
   akinesis: { label: 'Akinesis', definition: 'Absent or negligible systolic thickening.' },
-  dyskinesis: { label: 'Dyskinesis', definition: 'Systolic thinning or stretching, with outward motion.' },
+  dyskinesis: { label: 'Dyskinesis', definition: 'Systolic thinning or stretching.' },
 };
 
 export const isView = (v: string): v is View => (VIEWS as readonly string[]).includes(v);

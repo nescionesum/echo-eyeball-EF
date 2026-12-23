@@ -60,12 +60,14 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`. Upload it in
 
 Both release commands stop if the build holds test patterns, if a file fails its checksum, or if a clip still has audio or metadata.
 
+Gradle itself also refuses a release build that holds test patterns, including builds started from Android Studio.
+
 ## Device test
 
 With a device or emulator connected and in airplane mode:
 
 ```bash
-cd android && ./gradlew connectedDebugAndroidTest
+cd android && ./gradlew :app:connectedDebugAndroidTest
 ```
 
 The test starts the app, plays and seeks a bundled clip, and verifies every bundled file.
