@@ -1,6 +1,6 @@
 /** View codes, wall segments and motion types. Single source of truth for the app and the import tool. */
 
-export const VIEWS = ['A4C', 'A2C', 'A3C', 'PLAX', 'PSAX-BASE', 'PSAX-MID', 'PSAX-APEX', 'PSAX'] as const;
+export const VIEWS = ['A4C', 'A2C', 'A3C', 'PLAX', 'PSAX-BASE', 'PSAX-MID', 'PSAX-APEX', 'PSAX', 'PSAX-AV', 'A5C', 'SUBC', 'OTHER'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const VIEW_INFO: Record<View, { name: string; icon: 'apex' | 'long' | 'short'; note: string }> = {
@@ -12,6 +12,10 @@ export const VIEW_INFO: Record<View, { name: string; icon: 'apex' | 'long' | 'sh
   'PSAX-MID': { name: 'Parasternal short axis, mid', icon: 'short', note: 'Papillary muscle level.' },
   'PSAX-APEX': { name: 'Parasternal short axis, apex', icon: 'short', note: 'Below the papillary muscles.' },
   PSAX: { name: 'Parasternal short axis, level not specified', icon: 'short', note: 'The source label gave no level. None is assumed.' },
+  'PSAX-AV': { name: 'Parasternal short axis, aortic valve', icon: 'short', note: 'Aortic valve level. Shows no LV wall segments.' },
+  A5C: { name: 'Apical five-chamber', icon: 'apex', note: 'Four-chamber view tilted to show the LV outflow tract.' },
+  SUBC: { name: 'Subcostal', icon: 'apex', note: 'Subcostal view of the heart.' },
+  OTHER: { name: 'Other view', icon: 'apex', note: 'The source gave no recognized view.' },
 };
 
 export const SEGMENTS = {
@@ -47,6 +51,10 @@ export const VIEW_SEGMENTS: Record<View, readonly Segment[]> = {
   'PSAX-MID': ['mid_anterior', 'mid_anteroseptal', 'mid_inferoseptal', 'mid_inferior', 'mid_inferolateral', 'mid_anterolateral'],
   'PSAX-APEX': ['apical_anterior', 'apical_septal', 'apical_inferior', 'apical_lateral'],
   PSAX: [],
+  'PSAX-AV': [],
+  A5C: [],
+  SUBC: [],
+  OTHER: [],
 };
 
 export const MOTIONS = ['normal', 'hypokinesis', 'akinesis', 'dyskinesis'] as const;

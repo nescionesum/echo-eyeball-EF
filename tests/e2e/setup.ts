@@ -7,6 +7,7 @@ import { REPO } from '../../tools/library.ts';
 import { prepare } from '../../tools/prepare.ts';
 import { scan } from '../../tools/scan.ts';
 import { verifyDist } from '../../tools/verify-dist.ts';
+import { drawPattern } from '../../tools/pattern.ts';
 import { addClip, approveAll, approveSetting, editClips, editStudies, tempLibrary } from '../support/library.ts';
 
 const vite = (out: string, dir?: string) => execFileSync(process.execPath, [path.join(REPO, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--logLevel', 'warn'], { cwd: REPO, stdio: 'inherit', env: { ...process.env, ...(dir ? { EF_CONTENT_DIR: dir } : {}) } });
@@ -28,4 +29,7 @@ export default async function setup() {
   for (const d of ['a', 'b']) { const { errors } = await verifyDist(path.join(out, d), true); if (errors.length) throw new Error(errors.join('\n')); }
   execFileSync(process.execPath, [path.join(REPO, 'node_modules/tsx/dist/cli.mjs'), 'tools/fixtures.ts'], { cwd: REPO, stdio: 'ignore' });
   vite(path.join(out, 'fixture'));
+  const tool = (...a: string[]) => execFileSync(process.execPath, [path.join(REPO, 'node_modules/tsx/dist/cli.mjs'), ...a], { cwd: REPO, stdio: 'ignore' });
+  tool('tools/build-app.ts', '--outDir', path.join(out, 'app')); tool('tools/example-pack.ts');
+  for (const [i, f] of ['one', 'two', 'three'].entries()) await drawPattern(path.join(out, `${f}.mp4`), { ...size, seed: 40 + i });
 }

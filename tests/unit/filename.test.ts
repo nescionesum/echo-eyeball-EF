@@ -14,7 +14,7 @@ describe('filenames', () => {
   });
   it('keeps an unspecified short-axis level unspecified', () => expect(ok('K7Q9_PSAX_EF52_01.mp4').view).toBe('PSAX'));
   it.each([
-    ['K7Q9_A5C_EF52_01.mp4', 'not recognized'], ['K7Q9_A4C_EF101_01.mp4', 'outside 0 to 100'], ['K7Q9_A4C_EF55-50_01.mp4', 'low to high'],
+    ['K7Q9_A9C_EF52_01.mp4', 'not recognized'], ['K7Q9_A4C_EF101_01.mp4', 'outside 0 to 100'], ['K7Q9_A4C_EF55-50_01.mp4', 'low to high'],
     ['K7Q9_A4C_EF50-120_01.mp4', 'outside'], ['K7Q9_A4C_52_01.mp4', 'start with EF'], ['K7Q9_A4C_EF52.mp4', '3 parts'], ['K7Q9_A4C_EF52_00.mp4', 'Clip number'],
     ['K7Q9_A4C_EF52_01.dcm', 'DICOM'], ['K7Q9_A4C_EF52_01.txt', 'not a supported'], ['K7Q9_A4C_EF~52_01.mp4', 'not a number'], ['noextension', 'no extension'],
   ])('explains what is wrong with %s', (n, text) => expect(bad(n)).toContain(text));

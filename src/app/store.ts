@@ -8,19 +8,24 @@ export interface Settings {
   tolerance: Tolerance; step: 1 | 5; input: 'slider' | 'buttons';
   practice: Practice; singleView: View | 'any'; length: 5 | 10 | 20 | 'all'; source: 'all' | 'new' | 'missed';
   includeRanges: boolean;
+  /** Which kinds of case to show. null means the learner has not chosen yet. */
+  actual: boolean; simulated: boolean | null; offPacks: string[];
 }
-export const DEFAULTS: Settings = { tolerance: 10, step: 5, input: 'slider', practice: 'multi', singleView: 'any', length: 5, source: 'all', includeRanges: false };
+export const DEFAULTS: Settings = { tolerance: 10, step: 5, input: 'slider', practice: 'multi', singleView: 'any', length: 5, source: 'all', includeRanges: false, actual: true, simulated: null, offPacks: [] };
 
 /** The reference is stored with the attempt, so a later correction cannot rewrite past results. */
 export interface EFAttempt {
   id: string; at: string; roundId: string; practice: Practice;
   studyId: string; studyVersion: string; contentVersion: string;
   reference: ReferenceEF; response: EFResponse;
+  /** Set for simulated loops, which are always tallied apart from recordings. */
+  sim?: true;
 }
 export interface RegionalAttempt {
   id: string; at: string; studyId: string; clipId: string; studyVersion: string; contentVersion: string;
   response: RegionalResponse;
   visibilityCorrect: boolean | null; graded: number; located: number; motionCorrect: number; falsePositives: number;
+  sim?: true;
 }
 interface History { version: 1; ef: EFAttempt[]; regional: RegionalAttempt[] }
 
@@ -53,6 +58,7 @@ export class Store {
       tolerance: pick(s.tolerance, [5, 10], 10), step: pick(s.step, [1, 5], 5), input: pick(s.input, ['slider', 'buttons'], 'slider'),
       practice: pick(s.practice, ['single', 'multi'], 'multi'), singleView: isView(s.singleView) ? s.singleView : 'any',
       length: pick(s.length, [5, 10, 20, 'all'], 5), source: pick(s.source, ['all', 'new', 'missed'], 'all'), includeRanges: s.includeRanges === true,
+      actual: s.actual !== false, simulated: typeof s.simulated === 'boolean' ? s.simulated : null, offPacks: Array.isArray(s.offPacks) ? s.offPacks.filter(x => typeof x === 'string') : [],
     };
   }
   saveSettings(s: Settings) { this.write(K.settings, s); }
@@ -109,8 +115,8 @@ export function missedStudies(list: readonly EFAttempt[], tolerance: Tolerance):
 export function exportCSV(list: readonly EFAttempt[]): string {
   const rows = list.map(a => {
     const r = gradeEF(a.response, a.reference), ref = a.reference;
-    return [a.at, a.practice, a.studyId, a.studyVersion, a.contentVersion, a.response.kind, a.response.kind === 'estimate' ? a.response.value : '',
+    return [a.at, a.sim ? 'simulated' : 'actual', a.practice, a.studyId, a.studyVersion, a.contentVersion, a.response.kind, a.response.kind === 'estimate' ? a.response.value : '',
       ref.type, ref.type === 'exact' ? ref.value : '', ref.type === 'range' ? ref.low : '', ref.type === 'range' ? ref.high : '', r.kind === 'scored' ? r.error : ''].join(',');
   });
-  return ['time_utc,practice,study_id,study_version,content_version,response,estimate,reference_type,reference_ef,reference_low,reference_high,error_points', ...rows].join('\r\n') + '\r\n';
+  return ['time_utc,case_type,practice,study_id,study_version,content_version,response,estimate,reference_type,reference_ef,reference_low,reference_high,error_points', ...rows].join('\r\n') + '\r\n';
 }

@@ -1,4 +1,4 @@
-import { viewsOf, type CaseIndex, type Clip, type Study } from '../shared/model.ts';
+import { isFixture, isSim, viewsOf, type CaseIndex, type Clip, type Study } from '../shared/model.ts';
 import type { EFResponse } from '../shared/scoring.ts';
 import type { View } from '../shared/views.ts';
 import type { Settings } from './store.ts';
@@ -35,11 +35,19 @@ export function pool(index: CaseIndex, s: Settings, h: PoolHistory): Study[] {
   return eligible(index, s).filter(st => s.source === 'new' ? !h.attempted.has(st.id) : s.source === 'missed' ? h.missed.has(st.id) : true);
 }
 
+/** Simulated loops outnumber recordings, so a mixed round takes at least half from the recordings when it can. */
+function draw(from: Study[], length: Settings['length'], random: () => number): Study[] {
+  if (length === 'all') return from;
+  const real = shuffle(from.filter(s => !isSim(s)), random), sim = shuffle(from.filter(isSim), random);
+  const n = Math.min(real.length, Math.max(Math.ceil(length / 2), length - sim.length));
+  return [...real.slice(0, n), ...sim.slice(0, length - n)];
+}
+
 export function buildRound(index: CaseIndex, s: Settings, h: PoolHistory, random: () => number = secureRandom): Round | null {
-  const studies = shuffle(pool(index, s, h), random).slice(0, s.length === 'all' ? undefined : s.length);
+  const studies = shuffle(draw(pool(index, s, h), s.length, random), random);
   if (!studies.length) return null;
   return {
-    id: crypto.randomUUID(), startedAt: new Date().toISOString(), practice: s.practice, fixture: index.kind === 'fixture', position: 0,
+    id: crypto.randomUUID(), startedAt: new Date().toISOString(), practice: s.practice, fixture: studies.every(isFixture), position: 0,
     items: studies.map(st => {
       let clips = st.clips;
       if (s.practice === 'single') {
@@ -54,7 +62,6 @@ export function buildRound(index: CaseIndex, s: Settings, h: PoolHistory, random
 
 /** Matches a saved round to the current content. Cases that were withdrawn are dropped. */
 export function reconcile(round: Round, index: CaseIndex): Round | null {
-  if (round.fixture !== (index.kind === 'fixture')) return null;
   const byId = new Map(index.studies.map(s => [s.id, s]));
   let position = round.position;
   const items = round.items.flatMap((it, i) => {

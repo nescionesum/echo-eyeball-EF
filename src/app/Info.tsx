@@ -29,7 +29,9 @@ export const Guide = () => <>
 </>;
 
 export const Help = () => <>
-  <h3>Explore</h3><p>Pick a target EF to find the nearest recorded case, or filter by view, image quality and wall motion. The reported value stays visible.</p>
+  <h3>Case type</h3><p>Tick actual videos, simulated loops or both. A simulated loop always carries the label Simulated, and its results are counted separately.</p>
+  <h3>Cases</h3><p>Add a case pack, which is a ZIP file with one folder per case. Untick a pack to leave it out of practice.</p>
+  <h3>Explore</h3><p>Pick a target EF to find the nearest case, or filter by view, image quality and wall motion. The EF stays visible.</p>
   <h3>Guess the EF</h3><p>Choose single or multiple views, watch the loops, then submit one estimate per study. Choose Cannot assess when the images do not allow an estimate. If a clip fails to play, skip the case. It is never counted as wrong.</p>
   <h3>Regional motion</h3><p>Decide whether a regional abnormality is visible. If it is, mark the segments and the type of motion.</p>
   <h3>Viewer</h3><p>Pinch to zoom and drag to move. End-diastole and End-systole buttons appear only for clips with reviewed markers.</p>
@@ -38,10 +40,11 @@ export const Help = () => <>
 
 export const About = ({ index }: { index: CaseIndex }) => <>
   <p>Eyeball EF Lab is for education only. It does not analyze new patients, measure EF from video or give treatment advice. Do not use it for clinical decisions.</p>
-  <h3>Cases</h3><p>{index.kind === 'fixture' ? 'This build contains nonclinical test patterns only. They are not echocardiograms and their values are placeholders.' : 'Each case is a de-identified recording. The reported EF comes from that study\'s report. Recordings are never altered to imitate another EF.'}</p>
-  <p>Case set {index.contentVersion}, built {index.createdAt}. {index.studies.length} studies, {index.studies.reduce((n, s) => n + s.clips.length, 0)} clips.</p>
+  <h3>Cases</h3><p>{index.kind === 'fixture' ? 'This build contains nonclinical test patterns only. They are not echocardiograms and their values are placeholders.' : 'The reported EF of an actual video comes from its case file. Recordings are never altered to imitate another EF.'}</p>
+  <p>Simulated loops are computer drawings, not patients. Their EF is calculated from the drawn four-chamber outline by the single-plane method of disks. They show one heart shape and size, so they teach the look of contraction, not the variety seen in practice.</p>
+  <p>Built-in case set {index.contentVersion}, built {index.createdAt}. {index.studies.length} studies, {index.studies.reduce((n, s) => n + s.clips.length, 0)} clips.</p>
   <h3>Answers</h3><p>Answers stay hidden on screen until you submit. Because the app works offline, its answer key is stored on the device and could be inspected. Treat this as practice, not as an exam.</p>
-  <h3>Privacy</h3><p>No account, no analytics and no remote database. Settings and history stay on this device.</p>
+  <h3>Privacy</h3><p>No account, no analytics and no remote database. Settings, history and case packs stay on this device.</p>
   <h3>References</h3><ul class="plain">
     <li><A href={REFS.asePage}>ASE adult echocardiography reporting guidance, 2025</A></li><li><A href={REFS.wallMotion}>ASE/EACVI chamber quantification, 2015</A></li>
     <li><A href={REFS.tte}>ASE comprehensive adult TTE guideline, 2019</A></li><li><A href={REFS.bse}>BSE minimum dataset for adult TTE</A></li><li><A href={REFS.unluer}>Visual estimation by emergency physicians, West J Emerg Med</A></li></ul>

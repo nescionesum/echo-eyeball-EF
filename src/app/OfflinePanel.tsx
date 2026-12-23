@@ -92,7 +92,7 @@ export function OfflinePanel({ o, install }: { o: Offline; install: (() => void)
   return <>
     {st.s === 'checking' && <p role="status">Checking stored files.</p>}
     {st.s === 'unsupported' && <p>Offline use is not available in this browser or on this address. It needs HTTPS and a browser that supports service workers. Private browsing may block it.</p>}
-    {st.s === 'bundled' && <><p role="status">{st.checked ? <><b class="good">Ready offline.</b> All {set!.assets.length} case files passed verification ({mb(set!.totalBytes)}).</> : 'Every case is included in this app. No download is needed.'}</p><button type="button" class="wide" onClick={() => void o.verifyBundled()}>Check all files</button></>}
+    {st.s === 'bundled' && <><p role="status">{st.checked ? <><b class="good">Ready offline.</b> All {set!.assets.length} case files passed verification ({mb(set!.totalBytes)}).</> : 'The app and its built-in cases are already on this device. Case packs you add are stored here too.'}</p><button type="button" class="wide" onClick={() => void o.verifyBundled()}>Check all files</button></>}
     {st.s === 'none' && <><p>{st.cleared ? 'The browser cleared your offline copy. Download it again to use the app without a connection.' : 'Download the app and every case so that they work without a connection.'}</p>
       <button type="button" class="primary wide" onClick={() => void o.download()}>Download for offline use{size}</button>
       {o.error && <button type="button" class="wide" onClick={() => void o.remove()}>Discard partial download</button>}</>}

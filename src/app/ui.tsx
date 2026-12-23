@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { EF_METHODS, SOURCE_TYPES, viewsOf, type Study } from '../shared/model.ts';
+import { EF_METHODS, isSim, LESIONS, SOURCE_TYPES, VALVES, viewsOf, type Study } from '../shared/model.ts';
 import { snap } from '../shared/scoring.ts';
 import type { View } from '../shared/views.ts';
+import type { Settings } from './store.ts';
 
 /** Lists every view as a filter choice, limited to views that exist in the current set. */
 export function ViewSelect({ value, views, any, onChange, label }: { value: View | 'any'; views: View[]; any: string; onChange(v: View | 'any'): void; label: string }) {
@@ -68,13 +69,26 @@ export function useTopOnMount() {
 export function StudyNotes({ study }: { study: Study }) {
   return (
     <dl class="notes">
-      <div><dt>Reference method</dt><dd>{EF_METHODS[study.method]}</dd></div>
+      {study.title && <div class="wide"><dt>Case</dt><dd>{study.title}</dd></div>}
+      {!isSim(study) && <div><dt>Reference method</dt><dd>{EF_METHODS[study.method]}</dd></div>}
       <div><dt>Views</dt><dd>{viewsOf(study.clips).join(', ')}</dd></div>
       <div><dt>Source</dt><dd>{SOURCE_TYPES[study.sourceType]}</dd></div>
-      {study.pearl && <div class="wide"><dt>Teaching note</dt><dd>{study.pearl}{study.pearlSource && <small> Source: <Linked text={study.pearlSource} /></small>}</dd></div>}
+      {study.valves && <div class="wide"><dt>Valves</dt><dd>{study.valves.map(v => <span class="line" key={v.valve + v.lesion}>{VALVES[v.valve]} {LESIONS[v.lesion]}: <b>{v.severity}</b></span>)}</dd></div>}
+      {study.findings && <div class="wide"><dt>Findings</dt><dd class="text">{study.findings}</dd></div>}
+      {study.pearl && <div class="wide"><dt>Teaching note</dt><dd class="text">{study.pearl}{study.pearlSource && <small> Source: <Linked text={study.pearlSource} /></small>}</dd></div>}
       {study.attribution && <div class="wide"><dt>Credit</dt><dd>{study.attribution}</dd></div>}
     </dl>
   );
 }
 const Linked = ({ text }: { text: string }) => <>{text.split(/(https:\/\/\S+)/).map((t, i) => i % 2 ? <a key={i} href={t} target="_blank" rel="noopener noreferrer">{t}</a> : t)}</>;
 
+
+/** Tick boxes for the kinds of case to practice with. */
+export function CaseTypes({ settings, simulated, hasActual, onSettings }: { settings: Settings; simulated: boolean; hasActual: boolean; onSettings(s: Settings): void }) {
+  return (
+    <fieldset class="types"><legend>Case type</legend>
+      <label class="switch"><input type="checkbox" checked={settings.actual && hasActual} disabled={!hasActual} onChange={e => onSettings({ ...settings, actual: e.currentTarget.checked })} /><span>Actual videos{!hasActual && <small>None added yet. <a href="#/cases">Add a case pack</a></small>}</span></label>
+      <label class="switch"><input type="checkbox" checked={simulated} onChange={e => onSettings({ ...settings, simulated: e.currentTarget.checked })} /><span>Simulated loops<small>Computer drawings of A4C and PSAX, not patients</small></span></label>
+    </fieldset>
+  );
+}

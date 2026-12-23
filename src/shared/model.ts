@@ -28,6 +28,8 @@ export const SOURCE_TYPES = {
   other: 'Other source',
   unknown: 'Source type not recorded',
   test_fixture: 'Nonclinical test fixture',
+  pack: 'Case pack added on this device',
+  simulated: 'Simulated loop, not a patient',
 } as const;
 export type SourceType = keyof typeof SOURCE_TYPES;
 
@@ -82,7 +84,15 @@ export interface Clip {
     explanation?: string;
     frames: TeachingFrame[];
   };
+  /** Drawn by the app instead of played from a file. */
+  sim?: { view: 'A4C' | 'PSAX'; ef: number; pattern: SimPattern };
 }
+export type SimPattern = 'uniform' | 'apical_akinesis' | 'apical_dyskinesis' | 'septal_hypokinesis' | 'lateral_hypokinesis';
+
+export const VALVES = { aortic: 'Aortic', mitral: 'Mitral', tricuspid: 'Tricuspid', pulmonic: 'Pulmonic' } as const;
+export const LESIONS = { stenosis: 'stenosis', regurgitation: 'regurgitation' } as const;
+export const SEVERITIES = ['none', 'trace', 'mild', 'moderate', 'severe'] as const;
+export interface ValveFinding { valve: keyof typeof VALVES; lesion: keyof typeof LESIONS; severity: (typeof SEVERITIES)[number] }
 
 export interface Study {
   id: string;
@@ -95,6 +105,9 @@ export interface Study {
   pearl?: string;
   pearlSource?: string;
   attribution?: string;
+  title?: string;
+  findings?: string;
+  valves?: ValveFinding[];
   clips: Clip[];
 }
 
@@ -118,6 +131,9 @@ export interface PackManifest {
   totalBytes: number;
   assets: Asset[];
 }
+
+export const isSim = (s: Study) => s.sourceType === 'simulated';
+export const isFixture = (s: Study) => s.sourceType === 'test_fixture';
 
 export function viewsOf(clips: readonly Clip[]): View[] {
   return [...new Set(clips.map(c => c.view))];
@@ -159,6 +175,7 @@ export function validateIndex(input: unknown): string[] {
     if (!efOk) out.push(`${at}: invalid EF.`);
     if (!has(EF_METHODS, s.method)) out.push(`${at}: invalid method.`);
     if (!has(SOURCE_TYPES, s.sourceType)) out.push(`${at}: invalid source type.`);
+    if (s.sourceType === 'pack' || s.sourceType === 'simulated') out.push(`${at}: this source type cannot be bundled.`);
     if (!has(GLOBAL_FUNCTION, s.globalFunction)) out.push(`${at}: invalid wall motion summary.`);
     if ((input.kind === 'fixture') !== (s.sourceType === 'test_fixture')) out.push(`${at}: fixtures and clinical cases cannot share a pack.`);
     if (!Array.isArray(s.clips) || !s.clips.length) { out.push(`${at}: no clips.`); continue; }

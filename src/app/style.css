@@ -37,7 +37,8 @@ main.narrow{display:block;max-width:600px;margin:auto}main.single{display:block}
 .clip-picker{display:flex;gap:6px;padding:0 10px 8px;overflow-x:auto}.clip-picker button{white-space:nowrap}
 .screen{position:relative;background:#000;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}.screen.zoomed{touch-action:none;cursor:grab}
 .screen:focus-visible{outline-offset:-3px}
-.screen video{display:block;width:100%;height:clamp(300px,56vh,640px);object-fit:contain;pointer-events:none}
+.screen :is(video,canvas){display:block;width:100%;height:clamp(300px,56vh,640px);object-fit:contain;pointer-events:none}
+.sim{color:var(--amber)}.text{white-space:pre-line}.line{display:block}
 .status{padding:6px 14px 0;font-size:14px;line-height:1.3;display:flex;gap:10px}
 .status span{color:var(--mint)}.status .still{color:var(--amber)}
 .broken{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;background:#0a1017f2;text-align:center}
@@ -50,7 +51,7 @@ input[type=range]::-moz-range-thumb{background:var(--mint);border:3px solid #e2f
 .transport{padding:0 12px 14px;display:flex;flex-wrap:wrap;gap:8px}.transport button{flex:1 1 auto;white-space:nowrap;padding:8px 10px;gap:6px}.transport .icon{flex:0 1 48px}
 .immersive,.immersive body{overflow:hidden}
 .stage-wrap.full{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.stage-wrap.full .screen{flex:1;min-height:0}.stage-wrap.full .screen video{height:100%}
+.stage-wrap.full .screen{flex:1;min-height:0}.stage-wrap.full .screen :is(video,canvas){height:100%}
 .ef-input .value{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,20px);margin:8px 0}
 .ef-input .value label{display:flex;align-items:baseline;color:var(--mint);font-size:28px}
 .ef-input .value button{flex:none;width:52px;min-height:52px;padding:0;font-size:28px;font-weight:400}
@@ -65,7 +66,10 @@ input[type=range]::-moz-range-thumb{background:var(--mint);border:3px solid #e2f
 fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}legend{padding:0;font-weight:600;font-size:15px;margin-bottom:7px}
 .choice div{display:flex;gap:8px;flex-wrap:wrap}.choice button{flex:1 1 auto}.stack div{flex-direction:column}
 .setup .fine{margin-top:7px}.setup .field{margin-top:14px}
-.switch{display:flex;gap:12px;align-items:center;margin-top:18px;min-height:44px;cursor:pointer}.switch input{width:24px;height:24px;flex-shrink:0;accent-color:var(--mint)}
+.switch{display:flex;gap:12px;align-items:center;margin-top:18px;min-height:44px;cursor:pointer}.switch small{display:block}.types .switch{margin-top:4px}.group .types{margin-top:0}
+.pack{border-top:1px solid var(--border);padding:8px 0}.pack .chips{margin-top:4px}.pack .switch{margin-top:0}.report{margin-top:14px}.report ul{display:grid;gap:6px;margin-top:8px;padding-left:18px;list-style:disc}
+pre{white-space:pre-wrap;background:#0a1017;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px;margin-top:10px}
+.switch input{width:24px;height:24px;flex-shrink:0;accent-color:var(--mint)}
 .big{font-size:46px;font-weight:650;color:var(--mint);letter-spacing:-1.5px;line-height:1.2}
 .notes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.notes .wide{grid-column:1/-1;margin:0}.notes dt{color:var(--muted);font-size:13px}
 .case-list{max-height:320px;overflow:auto;display:grid;gap:6px;margin-top:10px;padding:3px}.case-list button{width:100%;justify-content:space-between;text-align:left}.case-list span{font-weight:400;font-size:14px}
@@ -89,23 +93,23 @@ progress{width:100%;height:14px;margin-top:10px;accent-color:var(--mint)}
 }
 /* On a tall phone the loop stays in view while the learner answers. */
 @media(max-width:640px) and (min-height:720px) and (orientation:portrait){
- .pinned .main-col{position:sticky;top:-58px;z-index:2}.pinned .viewer{box-shadow:0 14px 24px #000a}.pinned .screen video{height:min(76vw,34vh)}
+ .pinned .main-col{position:sticky;top:-58px;z-index:2}.pinned .viewer{box-shadow:0 14px 24px #000a}.pinned .screen :is(video,canvas){height:min(76vw,34vh)}
 }
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.views small{display:none}.views button{justify-content:center}}
 @media(max-width:640px){
  header .wrap{min-height:54px}.tools span{display:none}.tools button{width:44px;padding:0}.brand svg{width:30px}.brand h1{font-size:18px}
  .mode a{flex-direction:column;font-size:13px;gap:3px;min-height:56px;padding:5px 2px}
  .views{padding:6px}.views button{padding:4px 7px;gap:5px;font-size:14px}.views svg{width:22px;height:22px}
- .screen video{height:min(76vw,46vh)}.pad,aside{padding:16px}
+ .screen :is(video,canvas){height:min(76vw,46vh)}.pad,aside{padding:16px}
  .codes>div{grid-template-columns:96px 1fr}
 }
 /* Phone on its side: picture and controls next to each other. */
 @media(orientation:landscape) and (max-height:520px){
  header{display:none}.mode{margin:8px 0}.mode a{flex-direction:row;min-height:44px}
  main:not(.narrow,.single){grid-template-columns:minmax(0,1.5fr) minmax(270px,1fr);gap:10px}
- .screen video{height:calc(100vh - 150px);min-height:170px}.views button{min-height:44px}
+ .screen :is(video,canvas){height:calc(100vh - 150px);min-height:170px}.views button{min-height:44px}
 }
 /* Projection */
-@media(min-width:1700px){body{font-size:19px}.wrap{width:min(1800px,94%)}button{font-size:18px}.screen video{height:62vh}.fine,small{font-size:16px}}
+@media(min-width:1700px){body{font-size:19px}.wrap{width:min(1800px,94%)}button{font-size:18px}.screen :is(video,canvas){height:62vh}.fine,small{font-size:16px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
 @media(forced-colors:active){button[aria-pressed=true],.mode a[aria-current]{outline:3px solid Highlight}}

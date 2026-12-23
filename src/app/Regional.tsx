@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'preact/hooks';
 import type { CaseIndex, Clip } from '../shared/model.ts';
-import { GLOBAL_FUNCTION, REGIONAL_VISIBILITY } from '../shared/model.ts';
+import { GLOBAL_FUNCTION, isFixture, isSim, REGIONAL_VISIBILITY } from '../shared/model.ts';
 import { gradeRegional, type RegionalResponse, type RegionalTruth, type SegmentAnswer, type SegmentOutcome } from '../shared/scoring.ts';
 import { ABNORMAL_MOTIONS, MOTION_INFO, SEGMENTS, VIEW_SEGMENTS, VIEWS, type Segment, type View } from '../shared/views.ts';
 import { contentUrl, Player } from './Player.tsx';
 import { regionalPool } from './round.ts';
-import type { Store } from './store.ts';
-import { FocusHeading, useTopOnMount, ViewSelect } from './ui.tsx';
+import type { Settings, Store } from './store.ts';
+import { CaseTypes, FocusHeading, useTopOnMount, ViewSelect } from './ui.tsx';
 
 /** Reviewed labels for one clip. Render only after submission, or in Explore. */
 export function RegionalFindings({ clip }: { clip: Clip }) {
@@ -30,7 +30,7 @@ const OUTCOME: Record<SegmentOutcome, string> = {
   reviewed_normal: 'Reviewed as normal', global_pattern: 'Part of a global pattern', not_reviewed: 'Not reviewed, so not graded', learner_not_assessable: 'You marked this not assessable',
 };
 
-export function Regional({ index, store }: { index: CaseIndex; store: Store }) {
+export function Regional({ index, store, settings, simulated, hasActual, onSettings }: { index: CaseIndex; store: Store; settings: Settings; simulated: boolean; hasActual: boolean; onSettings(s: Settings): void }) {
   const [view, setView] = useState<View | 'any'>('any');
   const [queue, setQueue] = useState<ReturnType<typeof regionalPool> | null>(null);
   const [pos, setPos] = useState(0);
@@ -40,7 +40,8 @@ export function Regional({ index, store }: { index: CaseIndex; store: Store }) {
     <main class="narrow"><div class="panel pad setup">
       {queue ? <FocusHeading>Practice complete</FocusHeading> : <h2>Regional wall motion</h2>}
       <p>Decide whether a clip shows a regional abnormality, then name the segments and the type of motion. This is separate from EF practice.</p>
-      <p class="fine">Only labels approved by a reviewer are used. Segments nobody reviewed are never graded. A finding in one view may not show in another. Findings do not identify a coronary artery.</p>
+      <p class="fine">Labels come from the case files, or from the model for simulated loops. Segments nobody reviewed are never graded. A finding in one view may not show in another. Findings do not identify a coronary artery.</p>
+      <CaseTypes settings={settings} simulated={simulated} hasActual={hasActual} onSettings={onSettings} />
       <ViewSelect label="View" any="Any view" value={view} views={views} onChange={setView} />
       <button type="button" class="primary wide" disabled={!available} onClick={() => { setQueue(regionalPool(index, view)); setPos(0); }}>{available ? `Start with ${available} ${available === 1 ? 'clip' : 'clips'}` : 'No reviewed clips yet'}</button>
     </div></main>
@@ -61,9 +62,9 @@ function Question({ index, store, study, clip, place, last, onNext, onEnd }: { i
   const submit = () => {
     if (!ready || answer) return;
     const response: RegionalResponse = choice === 'abnormal' ? { kind: 'abnormal', segments: marks } : { kind: choice as 'none' | 'not_assessable' };
-    if (index.kind !== 'fixture') {
+    if (!isFixture(study)) {
       const { segments: _, ...score } = gradeRegional(response, truth);
-      store.addRegional({ id: crypto.randomUUID(), at: new Date().toISOString(), studyId: study.id, clipId: clip.id, studyVersion: study.version, contentVersion: index.contentVersion, response, ...score });
+      store.addRegional({ id: crypto.randomUUID(), at: new Date().toISOString(), studyId: study.id, clipId: clip.id, studyVersion: study.version, contentVersion: index.contentVersion, response, ...score, ...(isSim(study) && { sim: true as const }) });
     }
     setAnswer(response);
   };
@@ -71,8 +72,8 @@ function Question({ index, store, study, clip, place, last, onNext, onEnd }: { i
   const top = useTopOnMount();
   return (
     <main ref={top} class={answer ? '' : 'pinned'}>
-      <div class="main-col"><Player clips={answer ? study.clips : [clip]} selected={shown} onSelect={setShown} onStatus={(id, s) => { if (id === clip.id && !answer) setStatus(s); }} />
-        {answer && <div class="panel pad below"><h2>Reviewed findings in {clip.view}</h2><RegionalFindings clip={clip} /><p>{GLOBAL_FUNCTION[study.globalFunction]}.</p>
+      <div class="main-col"><Player clips={answer ? study.clips : [clip]} selected={shown} onSelect={setShown} onStatus={(id, s) => { if (id === clip.id && !answer) setStatus(s); }} outline={!!answer} />
+        {answer && <div class="panel pad below"><h2>{isSim(study) ? 'Model' : 'Reviewed'} findings in {clip.view}</h2><RegionalFindings clip={clip} /><p>{GLOBAL_FUNCTION[study.globalFunction]}.</p>
           {study.clips.some(c => c.id !== clip.id && c.regional) && <><h3>Other clips of this study</h3>{study.clips.filter(c => c.id !== clip.id && c.regional).map(c => <p key={c.id}>{c.view}: {REGIONAL_VISIBILITY[c.regional!.visibility].toLowerCase()}.</p>)}</>}</div>}
       </div>
       <aside class="panel">
@@ -90,11 +91,11 @@ function Question({ index, store, study, clip, place, last, onNext, onEnd }: { i
           <button type="button" class="primary wide" disabled={!ready} onClick={submit}>Submit</button>
           {status === 'broken' && <div class="notice"><p>This clip could not be shown. Skipping does not affect your results.</p><button type="button" class="wide" onClick={onNext}>Skip this clip</button></div>}
         </> : <div class="feedback" role="status">
-          <FocusHeading><span class={result!.visibilityCorrect ? 'good' : result!.visibilityCorrect === false ? 'off' : ''}>{result!.visibilityCorrect === null ? 'Marked as not assessable' : result!.visibilityCorrect ? 'Agrees with the reviewer' : 'Differs from the reviewer'}</span></FocusHeading>
+          <FocusHeading><span class={result!.visibilityCorrect ? 'good' : result!.visibilityCorrect === false ? 'off' : ''}>{result!.visibilityCorrect === null ? 'Marked as not assessable' : result!.visibilityCorrect ? `Agrees with the ${isSim(study) ? 'model' : 'reviewer'}` : `Differs from the ${isSim(study) ? 'model' : 'reviewer'}`}</span></FocusHeading>
           <p>{truth.visibility === 'visible' ? 'A regional abnormality is visible in this clip.' : `${REGIONAL_VISIBILITY[truth.visibility]}.`}</p>
           {result!.segments.length > 0 && <ul class="outcomes">{result!.segments.map(s => <li key={s.segment}><b>{SEGMENTS[s.segment]}</b><span>{OUTCOME[s.outcome]}{s.reference && s.reference !== 'normal' ? ` (${MOTION_INFO[s.reference].label.toLowerCase()})` : ''}</span></li>)}</ul>}
           {result!.graded > 0 && <p>Located {result!.located} of {result!.graded} abnormal segments. Motion type correct in {result!.motionCorrect}.</p>}
-          {index.kind === 'fixture' && <p class="notice">Test fixture. Not scored and not saved.</p>}
+          {isFixture(study) && <p class="notice">Test fixture. Not scored and not saved.</p>}
           <button type="button" class="primary wide" onClick={onNext}>{last ? 'Finish' : 'Next clip'}</button>
         </div>}
         <button type="button" class="ghost wide" onClick={onEnd}>End practice</button>

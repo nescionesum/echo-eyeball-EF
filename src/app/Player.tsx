@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Clip } from '../shared/model.ts';
 import { VIEW_INFO, type View } from '../shared/views.ts';
 import { Icon } from './icons.tsx';
+import { isPackClip, readClip } from './packs.ts';
+import { SimLoop } from './simulator.ts';
 
 const ZOOMS = [1, 1.5, 2, 3];
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -13,10 +15,12 @@ interface Props {
   onSelect(id: string): void;
   /** Called once a clip has shown a picture, or has failed. */
   onStatus?(id: string, status: 'ok' | 'broken'): void;
+  /** Offers the outline of a simulated LV. Off before an answer. */
+  outline?: boolean;
 }
 
 /** Plays one clip at a time and lets the learner switch between the clips it is given. */
-export function Player({ clips, selected, onSelect, onStatus }: Props) {
+export function Player({ clips, selected, onSelect, onStatus, outline }: Props) {
   const clip = clips.find(c => c.id === selected) ?? clips[0]!;
   const views = [...new Set(clips.map(c => c.view))];
   const same = clips.filter(c => c.view === clip.view);
@@ -35,14 +39,14 @@ export function Player({ clips, selected, onSelect, onStatus }: Props) {
           {same.map((c, i) => <button key={c.id} type="button" aria-pressed={c.id === clip.id} onClick={() => onSelect(c.id)}>Clip {i + 1}</button>)}
         </div>
       )}
-      <Stage key={clip.id} clip={clip} label={`${VIEW_INFO[clip.view].name}${same.length > 1 ? `, clip ${same.indexOf(clip) + 1} of ${same.length}` : ''}`} onStatus={onStatus} />
+      <Stage key={clip.id} clip={clip} label={`${VIEW_INFO[clip.view].name}${same.length > 1 ? `, clip ${same.indexOf(clip) + 1} of ${same.length}` : ''}`} onStatus={onStatus} outline={outline} />
     </section>
   );
 }
 const shortName = (v: View) => VIEW_INFO[v].name.replace('Apical three-chamber (apical long axis)', 'Apical three-chamber').replace(', level not specified', ', level unknown');
 
-function Stage({ clip, label, onStatus }: { clip: Clip; label: string; onStatus?: Props['onStatus'] }) {
-  const video = useRef<HTMLVideoElement>(null), root = useRef<HTMLDivElement>(null), seek = useRef<HTMLInputElement>(null);
+function Stage({ clip, label, onStatus, outline }: { clip: Clip; label: string; onStatus?: Props['onStatus']; outline?: boolean }) {
+  const video = useRef<HTMLVideoElement | SimLoop | null>(null), canvas = useRef<HTMLCanvasElement>(null), root = useRef<HTMLDivElement>(null), seek = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(false);
   const [slow, setSlow] = useState(false);
   const [state, setState] = useState<'loading' | 'ok' | 'broken'>('loading');
@@ -50,6 +54,10 @@ function Stage({ clip, label, onStatus }: { clip: Clip; label: string; onStatus?
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [full, setFull] = useState(false);
   const [phase, setPhase] = useState<'ed' | 'es' | null>(null);
+  const [lines, setLines] = useState(false);
+  // Clips from a case pack are read from this device's storage first.
+  const [src, setSrc] = useState(clip.sim || isPackClip(clip.src) ? undefined : contentUrl(clip.src));
+  const [attempt, setAttempt] = useState(0);
   const status = useRef(onStatus);
   status.current = onStatus;
 
@@ -68,7 +76,23 @@ function Stage({ clip, label, onStatus }: { clip: Clip; label: string; onStatus?
   }, [playing, paint]);
   useEffect(() => { if (video.current) video.current.playbackRate = slow ? 0.5 : 1; }, [slow, state]);
   // A detached video element keeps its decoder until the source is removed. Phones have few decoders.
-  useEffect(() => { const v = video.current!; return () => { v.pause(); v.removeAttribute('src'); v.load(); }; }, []);
+  useEffect(() => { const v = video.current; if (v instanceof HTMLVideoElement) return () => { v.pause(); v.removeAttribute('src'); v.load(); }; }, []);
+  useEffect(() => {
+    if (!isPackClip(clip.src)) return;
+    let url = '', gone = false;
+    readClip(clip.src).then(b => { if (gone) return; if (b) setSrc(url = URL.createObjectURL(b)); else failed(); }, () => { if (!gone) failed(); });
+    return () => { gone = true; if (url) URL.revokeObjectURL(url); };
+  }, [attempt]);
+  useEffect(() => {
+    if (!clip.sim) return;
+    const loop = video.current = new SimLoop(canvas.current!, clip.sim, { play: () => setPlaying(true), pause: () => setPlaying(false), seeked: paint });
+    ready();
+    return () => loop.pause();
+  }, []);
+  useEffect(() => { const v = video.current; if (v instanceof SimLoop) { v.outline = lines && !!outline; v.redraw(); } }, [lines, outline]);
+
+  const ready = () => { setState('ok'); status.current?.(clip.id, 'ok'); paint(); if (!reducedMotion()) play(); };
+  const failed = () => { setState('broken'); setPlaying(false); status.current?.(clip.id, 'broken'); };
 
   const play = () => { setPhase(null); void video.current?.play().catch(() => setPlaying(false)); };
   const toggle = () => { if (state !== 'ok') return; if (video.current!.paused) play(); else video.current!.pause(); };
@@ -137,22 +161,22 @@ function Stage({ clip, label, onStatus }: { clip: Clip; label: string; onStatus?
     } else if (zoom > 1) setPan(p => clampPan(p.x + (e.clientX - from.x) / box.width * 100, p.y + (e.clientY - from.y) / box.height * 100, zoom));
   };
   const onUp = (e: PointerEvent) => { touches.current.delete(e.pointerId); };
-  const retry = () => { setState('loading'); video.current!.load(); };
+  const retry = () => { setState('loading'); if (isPackClip(clip.src)) { setSrc(undefined); setAttempt(n => n + 1); } else (video.current as HTMLVideoElement).load(); };
 
   const caption = state === 'loading' ? 'Loading' : state === 'broken' ? 'Unavailable' : phase === 'ed' ? 'End-diastole' : phase === 'es' ? 'End-systole' : playing ? (slow ? 'Playing at half speed' : 'Playing') : 'Paused';
   return (
     <div class={`stage-wrap${full ? ' full' : ''}`} ref={root}>
       <div class={`screen${zoom > 1 ? ' zoomed' : ''}`} tabIndex={0} role="group" aria-label={`${label}. Arrow keys step frames. Space plays or pauses. S changes speed, Z zooms, R replays, F toggles fullscreen.`}
         onKeyDown={onKey} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-        <video ref={video} src={contentUrl(clip.src)} muted loop playsInline preload="auto" disablePictureInPicture disableRemotePlayback tabIndex={-1}
+        {clip.sim ? <canvas ref={canvas} role="img" aria-label={`Simulated loop. ${label}`} style={{ transform: `translate(${pan.x}%, ${pan.y}%) scale(${zoom})` }} />
+        : <video ref={video as { current: HTMLVideoElement | null }} src={src} muted loop playsInline preload="auto" disablePictureInPicture disableRemotePlayback tabIndex={-1}
           aria-label={label} style={{ transform: `translate(${pan.x}%, ${pan.y}%) scale(${zoom})` }}
-          onLoadedData={() => { setState('ok'); status.current?.(clip.id, 'ok'); paint(); if (!reducedMotion()) play(); }}
-          onError={() => { if (video.current?.getAttribute('src')) { setState('broken'); setPlaying(false); status.current?.(clip.id, 'broken'); } }}
-          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onSeeked={paint} />
+          onLoadedData={ready} onError={e => { if (e.currentTarget.getAttribute('src')) failed(); }}
+          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onSeeked={paint} />}
         {state === 'broken' && <div class="broken" role="alert"><p>This clip could not be played. It will not count against you.</p><button type="button" onClick={retry}>Try clip again</button></div>}
       </div>
       {/* Outside the picture, so nothing covers the recording. */}
-      <div class="status"><b>{clip.view}</b><span class={playing ? '' : 'still'} data-testid="play-state">{caption}</span></div>
+      <div class="status"><b>{clip.view}</b>{clip.sim && <b class="sim">Simulated</b>}<span class={playing ? '' : 'still'} data-testid="play-state">{caption}</span></div>
       <input ref={seek} class="seek" type="range" min="0" max="1000" defaultValue="0" step="1" aria-label="Scrub through the loop" disabled={state !== 'ok'}
         onInput={e => { const v = video.current!; v.pause(); setPhase(null); v.currentTime = Math.min(+e.currentTarget.value / 1000 * clip.duration, clip.duration - 0.001); e.currentTarget.style.setProperty('--pct', `${+e.currentTarget.value / 10}%`); }} />
       <div class="transport">
@@ -165,6 +189,7 @@ function Stage({ clip, label, onStatus }: { clip: Clip; label: string; onStatus?
         <button type="button" class="icon" aria-pressed={full} aria-label={full ? 'Exit fullscreen' : 'Fullscreen'} onClick={() => setFullscreen(!full)}><Icon name="full" /></button>
         {clip.phases?.ed !== undefined && <button type="button" class="phase" disabled={state !== 'ok'} aria-pressed={phase === 'ed'} onClick={() => goTo(clip.phases!.ed!, 'ed')}><Icon name="ed" />End-diastole</button>}
         {clip.phases?.es !== undefined && <button type="button" class="phase" disabled={state !== 'ok'} aria-pressed={phase === 'es'} onClick={() => goTo(clip.phases!.es!, 'es')}><Icon name="es" />End-systole</button>}
+        {clip.sim && outline && <button type="button" class="phase" aria-pressed={lines} onClick={() => setLines(!lines)}><Icon name="short" />LV outline</button>}
       </div>
     </div>
   );

@@ -46,7 +46,6 @@ describe('rounds', () => {
     const r = { ...buildRound(index, S({ practice: 'single' }), none)!, items: [{ studyId: 'GONE', clipIds: ['x'] }, { studyId: 'AAA1', clipIds: ['AAA1_A4C_01'] }, { studyId: 'BBB2', clipIds: ['BBB2_PLAX_01'] }], position: 1 };
     const k = reconcile(r, index)!;
     expect(k.items.map(i => i.studyId)).toEqual(['AAA1', 'BBB2']); expect(k.position).toBe(0);
-    expect(reconcile(r, { ...index, kind: 'fixture' })).toBeNull();
   });
 });
 

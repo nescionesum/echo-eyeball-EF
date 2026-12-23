@@ -1,6 +1,6 @@
 {
   "name": "eyeball-ef-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,6 +14,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "build:pilot": "npm run fixtures && vite build && tsx tools/verify-dist.ts",
+    "build:app": "tsx tools/build-app.ts",
+    "example-pack": "tsx tools/example-pack.ts",
     "build:release": "tsx tools/build-release.ts",
     "preview": "vite preview --port 4173 --strictPort",
     "android:sync": "cap sync android",

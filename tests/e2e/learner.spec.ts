@@ -123,7 +123,7 @@ test('fixtures are labeled and never saved as results', async ({ page, server })
 test('layout: no sideways scrolling and large touch targets', async ({ page, server }, info) => {
   await startRound(page, { practice: 'multi', length: 'all' }, server.url);
   const sizes = info.project.name === 'phone' ? [{ width: 360, height: 740 }, { width: 780, height: 360 }] : [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }];
-  for (const s of sizes) for (const p of ['guess', 'explore', 'regional', 'progress']) {
+  for (const s of sizes) for (const p of ['guess', 'explore', 'regional', 'progress', 'cases']) {
     await page.setViewportSize(s); await page.goto(`${server.url}#/${p}`); await expect(page.locator('main')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${p} at ${s.width}`).toBeLessThanOrEqual(0);
     const small = await page.locator('button:visible, select:visible, .mode a:visible').evaluateAll(l => l.map(e => ({ t: e.textContent, r: e.getBoundingClientRect() })).filter(x => x.r.height < 43.5 || x.r.width < 43.5).map(x => x.t));

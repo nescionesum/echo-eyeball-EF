@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'preact/hooks';
-import { formatEF, type CaseIndex, type Study } from '../shared/model.ts';
+import { formatEF, isFixture, isSim, type CaseIndex, type Study } from '../shared/model.ts';
 import { gradeEF, isWithin, snap, type EFResponse } from '../shared/scoring.ts';
 import { VIEWS } from '../shared/views.ts';
+import { refName } from './library.ts';
 import { Player } from './Player.tsx';
 import { buildRound, pool, type Round } from './round.ts';
 import { missedStudies, summarize, type EFAttempt, type Settings, type Store } from './store.ts';
-import { Choice, EFInput, FocusHeading, StudyNotes, useTopOnMount, ViewSelect } from './ui.tsx';
+import { CaseTypes, Choice, EFInput, FocusHeading, StudyNotes, useTopOnMount, ViewSelect } from './ui.tsx';
 
-interface Props { index: CaseIndex; store: Store; settings: Settings; onSettings(s: Settings): void; round: Round | null; onRound(r: Round | null): void }
+/** `index` holds the ticked cases. `all` holds every case, so an unfinished round survives a change of ticks. */
+interface Props { index: CaseIndex; all: CaseIndex; simulated: boolean; hasActual: boolean; store: Store; settings: Settings; onSettings(s: Settings): void; round: Round | null; onRound(r: Round | null): void }
 
 export function Guess(p: Props) {
   if (!p.round) return <Setup {...p} />;
@@ -16,7 +18,7 @@ export function Guess(p: Props) {
   return <Case key={`${p.round.id}-${item.studyId}`} {...p} round={p.round} />;
 }
 
-function Setup({ index, store, settings: s, onSettings, onRound }: Props) {
+function Setup({ index, simulated, hasActual, store, settings: s, onSettings, onRound }: Props) {
   const history = useMemo(() => { const h = store.history().ef; return { attempted: new Set(h.map(a => a.studyId)), missed: missedStudies(h, s.tolerance) }; }, [s.tolerance]);
   const n = pool(index, s, history).length;
   const set = (x: Partial<Settings>) => onSettings({ ...s, ...x });
@@ -24,6 +26,7 @@ function Setup({ index, store, settings: s, onSettings, onRound }: Props) {
   return (
     <main class="narrow"><div class="panel pad setup">
       <h2>Set up a round</h2>
+      <CaseTypes settings={s} simulated={simulated} hasActual={hasActual} onSettings={onSettings} />
       <Choice label="Practice" value={s.practice} options={[['multi', 'Multiple views'], ['single', 'Single view']]} onChange={practice => set({ practice })} />
       <p class="fine">{s.practice === 'multi' ? 'You see every available view of each study. Studies with only one view are left out.' : 'You see one view of each study. The other views appear after you answer.'}</p>
       {s.practice === 'single' && <ViewSelect label="View" any="Any view" value={s.singleView} views={views} onChange={singleView => set({ singleView })} />}
@@ -39,7 +42,7 @@ function Setup({ index, store, settings: s, onSettings, onRound }: Props) {
   );
 }
 
-function Case({ index, store, settings, onSettings, round, onRound }: Props & { round: Round }) {
+function Case({ all: index, store, settings, onSettings, round, onRound }: Props & { round: Round }) {
   const item = round.items[round.position]!;
   const study = index.studies.find(s => s.id === item.studyId)!;
   const answered = item.response !== undefined;
@@ -55,9 +58,9 @@ function Case({ index, store, settings, onSettings, round, onRound }: Props & { 
   const put = (change: Partial<typeof item>, advance: boolean) => onRound({ ...round, position: round.position + (advance ? 1 : 0), items: round.items.map((x, i) => i === round.position ? { ...x, ...change } : x) });
   const submit = (response: EFResponse) => {
     if (answered || !seen) return;
-    if (!round.fixture) store.addEF({
+    if (!isFixture(study)) store.addEF({
       id: crypto.randomUUID(), at: new Date().toISOString(), roundId: round.id, practice: round.practice,
-      studyId: study.id, studyVersion: study.version, contentVersion: index.contentVersion, reference: study.ef, response,
+      studyId: study.id, studyVersion: study.version, contentVersion: index.contentVersion, reference: study.ef, response, ...(isSim(study) && { sim: true as const }),
     });
     put({ response }, false);
   };
@@ -66,7 +69,7 @@ function Case({ index, store, settings, onSettings, round, onRound }: Props & { 
   return (
     <main ref={top} class={answered ? '' : 'pinned'}>
       <div class="main-col">
-        <Player clips={clips} selected={clipId} onSelect={setClipId} onStatus={(id, st) => setStatus(x => ({ ...x, [id]: st }))} />
+        <Player clips={clips} selected={clipId} onSelect={setClipId} onStatus={(id, st) => setStatus(x => ({ ...x, [id]: st }))} outline={answered} />
       </div>
       <aside class="panel">
         <div class="bar"><b>Case {round.position + 1} of {round.items.length}</b><small>{round.practice === 'single' ? 'Single view' : 'Multiple views'}</small></div>
@@ -80,7 +83,7 @@ function Case({ index, store, settings, onSettings, round, onRound }: Props & { 
           {broken && <div class="notice" role="status"><p>{seen ? 'One clip did not play. You can answer from the others or skip.' : 'This case could not be shown.'} Skipping does not affect your results.</p><button type="button" class="wide" onClick={() => put({ skipped: true }, true)}>Skip this case</button></div>}
           <p class="fine">One attempt per study in each round.</p>
         </> : <>
-          <Feedback study={study} response={item.response!} settings={settings} fixture={round.fixture} />
+          <Feedback study={study} response={item.response!} settings={settings} />
           <button type="button" class="primary wide" onClick={() => put({}, true)}>{last ? 'See results' : 'Next case'}</button>
         </>}
         <button type="button" class="ghost wide" onClick={() => onRound(null)}>End round</button>
@@ -91,13 +94,14 @@ function Case({ index, store, settings, onSettings, round, onRound }: Props & { 
 
 const pts = (n: number) => `${n} percentage point${n === 1 ? '' : 's'}`;
 
-export function Feedback({ study, response, settings, fixture }: { study: Study; response: EFResponse; settings: Settings; fixture: boolean }) {
+export function Feedback({ study, response, settings }: { study: Study; response: EFResponse; settings: Settings }) {
+  const fixture = isFixture(study), sim = isSim(study), ref = sim ? 'model value' : 'reported value';
   const r = gradeEF(response, study.ef);
   let title: string, detail: string, good = false;
   if (r.kind === 'scored') {
     good = isWithin(r.absError, settings.tolerance);
     title = good ? `Within ±${settings.tolerance} points` : `Outside ±${settings.tolerance} points`;
-    detail = r.direction === 'exact' ? 'Your estimate matches the reported value.' : `Your estimate is ${pts(r.absError)} ${r.direction === 'over' ? 'higher than' : 'lower than'} the reported value (${r.direction === 'over' ? 'overestimate' : 'underestimate'}).`;
+    detail = r.direction === 'exact' ? `Your estimate matches the ${ref}.` : `Your estimate is ${pts(r.absError)} ${r.direction === 'over' ? 'higher than' : 'lower than'} the ${ref} (${r.direction === 'over' ? 'overestimate' : 'underestimate'}).`;
   } else if (r.kind === 'range') {
     title = r.position === 'inside' ? 'Inside the reported range' : `${r.position === 'below' ? 'Below' : 'Above'} the reported range`;
     detail = 'The report gives a range, so this case is not scored.';
@@ -107,11 +111,11 @@ export function Feedback({ study, response, settings, fixture }: { study: Study;
   return (
     <div class="feedback" role="status">
       <FocusHeading><span class={good ? 'good' : r.kind === 'scored' ? 'off' : ''}>{title}</span></FocusHeading>
-      {response.kind === 'estimate' && <div class="versus"><div><small>Your estimate</small><b>{response.value}%</b></div><div><small>{fixture ? 'Placeholder' : 'Reported EF'}</small><b data-testid="reported">{formatEF(study.ef)}</b></div></div>}
+      {response.kind === 'estimate' && <div class="versus"><div><small>Your estimate</small><b>{response.value}%</b></div><div><small>{refName(study)}</small><b data-testid="reported">{formatEF(study.ef)}</b></div></div>}
       <p>{detail}</p>
       {fixture && <p class="notice">Test fixture. Not scored and not saved.</p>}
       <StudyNotes study={study} />
-      <p class="fine">The reported LVEF comes from the whole study. One clip can look different. Replay the views above to compare.</p>
+      <p class="fine">{sim ? 'The model EF is calculated from the outline drawn in the four-chamber view. Use LV outline above to compare it with end-diastole.' : 'The reported LVEF comes from the whole study. One clip can look different. Replay the views above to compare.'}</p>
     </div>
   );
 }
