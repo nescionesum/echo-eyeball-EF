@@ -1,0 +1,4 @@
+study_id,clip_id,view,clip_review,deid_frames,deid_overlays,deid_audio,deid_metadata,deid_thumbnail,review_code,quality,regional_visibility,segments,regional_explanation,regional_review,ed_frame,es_frame,phase_review,teaching_frames,teaching_captions,crop,masks
+K7Q9,K7Q9_A4C_01,A4C,pending,pending,pending,pending,pending,pending,,unknown,unknown,,,pending,,,pending,,,,
+M8W3,M8W3_A2C_01,A2C,approved,pass,pass,pass,pass,pass,R-0a1b2c3d,good,visible,mid_inferior:hypokinesis; apical_inferior:akinesis; basal_inferior:normal,EXAMPLE TEXT,approved,1,14,approved,example-frame.png,EXAMPLE CAPTION,,0:0:640:40; 500:440:140:40
+R4N7,R4N7_A4C_01,A4C,approved,pass,pass,pass,pass,pass,R-4e5f6a7b,fair,reviewed_normal,ALL:normal,,approved,,,pending,,,20:0:600:480,

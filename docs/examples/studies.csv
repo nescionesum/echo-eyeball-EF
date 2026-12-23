@@ -1,0 +1,4 @@
+study_id,ef_type,ef_value,ef_low,ef_high,ef_conflict_resolution,ef_method,source_type,wall_motion_summary,clinician_review,distribution_clearance,teaching_pearl,pearl_source,attribution
+K7Q9,exact,52,,,,unknown,unknown,unknown,pending,pending,,,
+M8W3,range,,50,55,,visual,institutional,global_dysfunction,approved,web+android,"EXAMPLE TEXT: compare the base with the apex.",,
+R4N7,unknown,,,,,unknown,open_license,unknown,approved,web,,,"EXAMPLE TEXT: author, title, license"
