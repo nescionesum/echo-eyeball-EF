@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eyeball EF Lab · English</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--bg:#0a1017;--panel:#111c27;--border:#273645;--muted:#a2b4c5;--mint:#64e3cd;--tint:#143637}
+body{margin:0;background:var(--bg);color:#edf4fa;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{border-bottom:1px solid var(--border)}
+.wrap{width:min(1176px,94%);margin:auto}
+.row,.bar,button,.switch,.brand{display:flex;align-items:center;gap:9px}
+.bar{justify-content:space-between}
+header .wrap{min-height:70px}
+.brand{font-size:21px;letter-spacing:-.8px;font-weight:750;gap:11px}
+.brand svg{width:38px;height:38px;color:var(--mint)}
+svg{display:block;flex-shrink:0;width:18px;height:18px}
+button,input,select{font:inherit;color:inherit}
+button,select{border:1px solid #304151;background:#182532;border-radius:9px;cursor:pointer;font-size:14px}
+button{min-height:39px;justify-content:center;font-weight:600;padding:8px 13px;transition:background .15s}
+button:hover,select:hover{background:#233544}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{color:var(--mint);background:var(--tint);border-color:#347a74}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.ghost{color:#c2d1de;border:0;background:none}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,3.3vw,38px);letter-spacing:-.045em;line-height:1.2}
+h2{font-size:19px;letter-spacing:-.5px}
+h3,label{font-size:14px;font-weight:600}
+p,small,footer{color:var(--muted)}
+.intro{padding:29px 0 23px;gap:16px;flex-wrap:wrap}
+.intro p{margin-top:6px}
+.mode{display:flex;border-radius:12px;border:1px solid var(--border);background:#111b25;padding:4px;gap:3px}
+.mode button{padding-inline:20px;color:#b6c5d2;background:transparent;border:0}
+.mode button:hover{background:#1d303e}
+.mode button[aria-pressed=true],.primary{background:var(--mint);color:#072923;border-color:var(--mint)}
+.primary:hover{background:#8af1df}
+main>div{display:contents}#viewer{grid-area:1/1}aside{grid-column:2;grid-row:1/span 2}main{grid-template-rows:auto 1fr;display:grid;grid-template-columns:minmax(0,1.96fr) minmax(329px,1fr);gap:19px;align-items:start}
+.panel,dialog{min-width:0;border:1px solid var(--border);border-radius:17px;background:var(--panel);overflow:hidden}
+#viewer.pinned{position:sticky;top:8px;z-index:2;box-shadow:0 12px 24px #0007}
+.views{display:flex;gap:5px;padding:10px}
+.views button{flex:1;text-align:left;padding:10px 5px;border:1px solid transparent;background:none;color:#a8bacc;gap:11px}
+.views button:hover{background:#1c2b39}
+.views button[aria-pressed=true]{background:#153335;border-color:#28635e;color:var(--mint)}
+.views svg{width:31px;height:31px;stroke-width:1.3}
+.views b{display:block;letter-spacing:.5px}
+.views small{font-weight:400;font-size:12px;white-space:nowrap;color:inherit}
+.stage{background:#030609;position:relative;isolation:isolate}
+canvas{display:block;width:100%;height:clamp(350px,47vh,457px);object-fit:contain}
+.status{position:absolute;top:17px;left:18px;pointer-events:none;text-shadow:0 1px 6px #000}
+#badge{font:600 14px ui-monospace,monospace;white-space:pre}
+#phase{color:var(--mint);font-size:12px;margin-top:3px}
+#phase:before{content:"";display:inline-block;border-radius:50%;width:7px;height:7px;background:currentColor;margin-right:7px}
+#phase.still{color:#ffcc82}
+#pin{position:absolute;right:14px;top:14px;padding:9px;min-height:36px;background:#101922cf}
+#pin[aria-pressed=true]{background:var(--tint)}
+#legend{position:absolute;left:18px;bottom:17px;font-size:12px;color:#e1e9ef;line-height:1.75;text-shadow:0 1px 4px black}
+#legend span:before{content:"";display:inline-block;vertical-align:middle;width:19px;margin-right:7px;border-top:2px solid #50ffe4}
+#legend span+span:before{border-top:2px dashed #ffcb7d}
+#legend span{display:block}
+.sim{position:absolute;right:17px;bottom:18px;font:11px monospace;color:#a9bdce;letter-spacing:1px}
+input[type=range]{appearance:none;display:block;background:transparent;width:100%;height:24px;cursor:pointer;margin:0;--line:#384959;--size:6px;--knob:17px}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--mint) var(--pct),var(--line) var(--pct));border-radius:5px;height:var(--size)}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--mint);border:2px solid #e2fff9;width:var(--knob);height:var(--knob);margin-top:calc((var(--size) - var(--knob))/2);border-radius:50%}
+input[type=range]::-moz-range-track{background:#405769;height:5px}
+input[type=range]::-moz-range-progress{background:var(--mint);height:5px}
+input[type=range]::-moz-range-thumb{background:var(--mint);border-radius:50%}
+#seek{--size:3px;--knob:11px;position:absolute;bottom:-12px;z-index:1}
+.transport{padding:21px 17px 15px;display:flex;gap:8px}
+.transport button{flex:1;white-space:nowrap;padding:8px 4px}
+#pause,#play{background:var(--mint);color:#092724;border:0}
+.switches{border-top:1px solid var(--border);padding:14px 18px;gap:26px;display:flex}
+.switch{cursor:pointer;color:#cddeeb;font-weight:500}
+.switch input{appearance:none;margin:0;width:33px;height:19px;background:#415262;border-radius:10px;padding:3px;cursor:pointer}
+.switch input:before{content:"";display:block;width:13px;height:13px;border-radius:100%;background:white}
+.switch input:checked{background:var(--mint)}
+.switch input:checked:before{transform:translateX(14px);background:#0d2025}
+aside{padding:21px}
+#reset{font-size:13px;min-height:30px;padding:4px}
+#reset svg{width:15px}
+.value{justify-content:center;gap:24px;margin:10px 0 12px}
+.value button{width:36px;min-height:36px;padding:0;font-size:22px;font-weight:400}
+.value label{display:flex;align-items:baseline;color:var(--mint);font-size:29px}
+#number{width:2.24ch;appearance:textfield;background:transparent;padding:0;border:0;text-align:center;font-size:60px;line-height:1.1;font-weight:650;letter-spacing:-3px;font-variant-numeric:tabular-nums;opacity:1}
+#number::-webkit-inner-spin-button,#number::-webkit-outer-spin-button{appearance:none;margin:0}
+.ends{color:var(--muted);font-size:12px;margin-top:1px}
+.group{border-top:1px solid var(--border);margin-top:18px;padding-top:17px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 19px}
+.presets button{text-align:left;justify-content:start;line-height:1.35;padding:10px;gap:9px;font-size:13px}
+.presets small{display:block;font-weight:400;font-size:12px;margin-top:2px}
+.presets svg{width:30px;height:30px;color:#91b4c4}
+.presets button[aria-pressed=true] svg,.presets button[aria-pressed=true] small,a,.mint{color:var(--mint)}
+select{display:block;padding:11px 9px;width:100%;margin-top:9px}
+#cases{margin-top:18px;width:100%;color:var(--mint);border-color:#305354;background:#132c32}
+#cases:hover{background:var(--tint)}footer button{white-space:nowrap}
+#challenge button{width:100%;margin-top:16px}
+#challenge p{margin-top:8px;font-size:14px}
+#result{border-radius:9px;padding:12px;background:#193637;color:var(--mint)!important}
+.tip{grid-column:1;align-self:start;font-size:14px;padding:17px 0;display:flex;gap:10px;align-items:flex-start;color:#c4d1df}
+.tip svg{color:var(--mint);margin-top:2px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--border);padding:16px 0 24px;font-size:13px}
+a{text-decoration:none}a:hover{text-decoration:underline}
+dialog{padding:24px;max-height:85vh;overflow:auto;width:min(570px,94vw);color:inherit}
+dialog::backdrop{background:#01060bc9}
+dialog h2{font-size:22px}
+dialog p{margin-top:10px;font-size:14px;line-height:1.65;color:#b8c9d7}
+dialog h3{margin-top:20px;font-size:16px}
+dialog b{color:#edf6fc}
+dialog button{font-size:22px;padding:0;width:36px;min-height:36px}
+details,article{border-top:1px solid var(--border);padding:14px 0}
+summary{cursor:pointer;font-weight:600}
+article p{margin-top:4px}
+article a{margin-right:14px;font-size:14px}
+article.near{background:#143337;padding:14px;border:1px solid #32756c;border-radius:10px}
+article strong{font-size:20px;color:var(--mint)}
+dialog section>p:last-of-type{margin-bottom:18px}
+@media(max-width:1030px){
+ .views small{display:none}.views button{gap:6px}
+ .transport button{font-size:13px;gap:5px}.transport{padding-inline:10px}
+ .transport svg{width:15px}
+ aside{padding:17px}main{gap:12px}
+}
+@media(min-width:791px) and (max-width:915px){
+ main{grid-template-columns:minmax(0,1fr) 299px}.transport{gap:4px}.transport button{font-size:12px}
+ .presets button{padding:8px 5px;gap:6px;font-size:12px}.presets svg{width:23px}
+ .intro p{font-size:13px}.mode button{padding-inline:13px}
+}
+@media(min-width:791px) and (max-height:740px){
+ header .wrap{min-height:54px}.intro{padding:17px 0}h1{font-size:28px}
+ .views button{padding-block:6px}canvas{height:clamp(300px,47vh,350px)}
+ .transport{padding-block:15px 10px}.switches{padding-block:12px}.tip{padding:0 0 12px}
+}
+@media(max-width:790px){
+ .wrap{width:min(680px,94%)}
+ main{display:block}
+ .intro{padding:18px 0}
+ .intro p{font-size:14px}
+ .views{padding:7px}.views button{padding:6px 2px}
+ .views svg{width:26px;height:26px}
+ canvas{height:min(60vw,400px)}
+ header .wrap{min-height:58px}
+ .brand{font-size:18px;gap:6px}.brand svg{width:32px}
+ header button{padding:5px;gap:5px;font-size:13px}
+ .mode{width:100%}.mode button{flex:1;min-height:34px;padding:6px 8px}
+ aside{margin-top:14px}
+ .pinned canvas{height:min(50vw,32vh)}
+ #number{font-size:48px}
+ footer{align-items:flex-start;flex-direction:column}
+ #legend{left:9px;bottom:9px}
+ .sim{bottom:10px;right:9px;font-size:9px}
+}
+@media(max-width:570px){
+ header button span,.transport button:nth-last-child(-n+2) svg{display:none}
+ header button{width:35px}header svg{width:20px;height:20px}
+ .views button{font-size:13px}.views svg{width:23px}
+ .transport{padding:15px 7px 9px;gap:4px}
+ .transport button{font-size:11px;gap:3px;padding:4px 2px;min-height:36px}
+ .transport button:nth-last-child(-n+2){flex:1.3}
+ .switches{gap:16px;padding:12px}.switch{font-size:12px;gap:6px}
+ .status{left:10px;top:9px}#badge{font-size:11px}#phase,#legend{font-size:10px}
+ #pin{top:8px;right:8px;padding:7px;min-height:32px}
+ #legend span:before{width:12px;margin-right:4px}
+ #legend,.sim{background:#030609aa;border-radius:4px;padding:1px 3px}
+ .presets button{padding:9px 7px;gap:6px}.presets svg{width:24px}
+ .value{margin:4px 0}.tip{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16C2 6 13 2 20 10C31-2 43 12 33 23L20 35 9 25M2 20H12L16 13 21 26 25 17 28 20H37"/></svg>Eyeball EF Lab</div>
+<nav class="row"><button class="ghost" data-open="guidebook" aria-label="EF guide"><i data-i="book"></i><span>EF guide</span></button><button data-open="help" aria-label="How to use"><i data-i="help"></i><span>How to use</span></button></nav>
+</div></header>
+<div class="wrap">
+<div class="bar intro"><div><h1>Estimate EF by eye</h1><p>Practice estimating left ventricular ejection fraction in three echo views.</p></div>
+<div class="mode"><button id="explore"><i data-i="sliders"></i>Explore</button><button id="quiz"><i data-i="target"></i>Guess the EF</button></div></div>
+<main>
+<div>
+<section class="panel" id="viewer" aria-label="Echo viewer">
+<div class="views">
+<button id="A4C" aria-label="Apical four-chamber" title="Apical four-chamber"><i data-i="apex"></i><span><b>A4C</b><small>Apical four-chamber</small></span></button>
+<button id="PLAX" aria-label="Parasternal long axis" title="Parasternal long axis"><i data-i="long"></i><span><b>PLAX</b><small>Parasternal long axis</small></span></button>
+<button id="PSAX" aria-label="Parasternal short axis" title="Parasternal short axis"><i data-i="short"></i><span><b>PSAX</b><small>Parasternal short axis</small></span></button>
+</div>
+<div class="stage">
+<canvas id="scan" width="520" height="380" aria-label="Simulated cardiac ultrasound loop"></canvas>
+<div class="status"><div id="badge"></div><div id="phase"></div></div>
+<button id="pin" title="Pin viewer while scrolling" aria-label="Pin viewer while scrolling" aria-pressed="false"><i data-i="pin"></i></button>
+<div id="legend"><span>Current wall</span><span>End-diastole</span></div><span class="sim">SIMULATION</span>
+<input id="seek" type="range" min="0" max="1000" value="0" aria-label="Scrub cardiac cycle">
+</div>
+<div class="transport">
+<button id="pause" title="Pause playback"><i data-i="pause"></i>Pause</button><button id="play" hidden><i data-i="play"></i>Play</button>
+<button id="speed"><i data-i="slow"></i>0.5×</button>
+<button id="ed"><i data-i="ed"></i>End-diastole</button><button id="es"><i data-i="es"></i>End-systole</button>
+</div>
+<div class="switches"><label class="switch"><input id="guide" type="checkbox" checked>Wall motion guide</label><label class="switch"><input id="zoom" type="checkbox">Zoom LV</label></div>
+</section>
+<div class="tip"><i data-i="eye"></i><span id="hint"></span></div>
+</div>
+<aside class="panel">
+<div class="bar"><h2 id="readout">Model EF</h2><button class="ghost" id="reset"><i data-i="reset"></i>Reset</button></div>
+<div class="row value"><button id="less" aria-label="Decrease">−</button><label><input id="number" type="number" min="15" max="80" value="60" inputmode="numeric" aria-labelledby="readout">%</label><button id="more" aria-label="Increase">+</button></div>
+<input type="range" id="range" min="15" max="80" value="60" aria-labelledby="readout">
+<div class="bar ends"><span>15%</span><span>80%</span></div>
+<div class="group" id="normal">
+<h3>Global function presets</h3>
+<div class="presets">
+<button data-ef="60"><span>Normal<small>60%</small></span></button>
+<button data-ef="45"><span>Mild<small>45%</small></span></button>
+<button data-ef="35"><span>Moderate<small>35%</small></span></button>
+<button data-ef="20"><span>Severe<small>20%</small></span></button>
+</div>
+<label for="pattern">Regional wall motion</label>
+<select id="pattern">
+<option value="0">Uniform contraction</option>
+<optgroup label="Apical four-chamber"><option value="1">Apical akinesis</option><option value="2">Apical dyskinesis</option></optgroup>
+<optgroup label="Parasternal long axis"><option value="3">Anteroseptal hypokinesis</option><option value="4">Inferolateral hypokinesis</option></optgroup>
+<optgroup label="Parasternal short axis"><option value="5">Septal hypokinesis</option><option value="6">Lateral hypokinesis</option></optgroup>
+</select>
+<p id="baseline" class="ends" style="margin-top:8px" hidden>Baseline EF controls the unaffected walls. The resulting EF is unknown.</p>
+</div>
+<div class="group" id="challenge" hidden>
+<div class="bar"><b id="round"></b><small id="score"></small></div>
+<p id="instruction">Compare the three views, then estimate EF in steps of 5 percentage points.</p>
+<p id="result" role="status" hidden></p>
+<button id="check" class="primary">Reveal answer</button><button id="next" class="primary" hidden>Next case →</button>
+</div>
+<button id="cases" data-open="library"><i data-i="video"></i>Compare with real echoes</button>
+</aside>
+</main>
+<footer><span>For education only. These are simulated loops with illustrative EF settings. Do not use them for clinical decisions.</span><button class="ghost" data-open="sources">Sources &amp; methods</button></footer>
+</div>
+<dialog id="modal" aria-labelledby="title">
+<div class="bar"><h2 id="title"></h2><button class="ghost" id="close" aria-label="Close">×</button></div>
+<section id="help" hidden>
+<h3>1. Choose a view</h3>
+<p>Start in the apical four-chamber view (A4C). Switch to parasternal long axis (PLAX) or short axis (PSAX). The same model setting carries across views.</p>
+<h3>2. Compare contraction</h3>
+<p>Drag the slider or type a value. Select end-diastole for the largest cavity and end-systole for the smallest. Follow the mint line relative to the dashed amber outline. Use the playback bar to scrub through one beat.</p>
+<p>Regional patterns open their matching view. Switching views clears the pattern. The pin keeps the viewer visible as you scroll.</p>
+<h3>3. Test yourself</h3>
+<p>Choose <b>Guess the EF</b> for a random simulation. Turn off the guide for a challenge. The score counts estimates within 5 percentage points of the target. Returning to Explore ends the round.</p>
+</section>
+<section id="guidebook" hidden>
+<p>Look at how much blood volume leaves the left ventricle (LV) with each beat. Compare cavity size, inward wall motion and systolic thickening at the base, midventricle and apex across views.</p>
+<h3 class="mint">LVEF = (EDV − ESV) / EDV × 100%</h3>
+<p>EDV is end-diastolic volume. ESV is end-systolic volume. A single view can miss regional dysfunction.</p>
+<details open><summary>Apical views · Biplane Simpson’s method</summary>
+<p>For 2D quantification, acquire nonforeshortened four- and two-chamber views. At both phases, trace along compacted myocardium and connect the mitral annular hinge points. Include papillary muscles and trabeculations within the cavity. This simulator lacks a two-chamber view and cannot measure biplane EF.</p>
+<p>Adult biplane reference ranges are <b>52–72% for men</b> and <b>54–74% for women</b>. The presets are examples only. <a href="https://www.asecho.org/wp-content/uploads/2025/04/2015_ChamberQuantificationREV.pdf#page=7">ASE/EACVI, Table 2 ↗</a> · <a href="https://www.asecho.org/wp-content/uploads/2019/01/2019_Comprehensive-TTE.pdf#page=32">ASE tracing guidance ↗</a></p></details>
+<details><summary>PLAX · LV internal diameters</summary>
+<p>Measure LVIDd and LVIDs perpendicular to the LV long axis at or just beyond the mitral leaflet tips toward the apex, between the septum and inferolateral wall.</p>
+<p>The historical Teichholz equation estimates volume in mL as 7D³ / (2.4 + D), with diameter D in cm. Avoid it for clinical EF quantification. One diameter cannot account for altered geometry or regional dysfunction. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6475047/">Equation 9 ↗</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7923056/">BSE, Table 1 ↗</a></p></details>
+<details><summary>PSAX · Papillary muscle level</summary>
+<p>Look for a round LV, two papillary muscles and a crescent-shaped right ventricle (RV). Compare septal and lateral thickening. Check another view if a segment is poorly seen.</p>
+<p>Fractional area change = (diastolic area − systolic area) / diastolic area × 100%. This describes a single slice. EF requires volume change. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5100240/">Area versus volume ↗</a></p></details>
+</section>
+<section id="library" hidden>
+<p>The video links open in a new tab. A highlighted case has the closest available EF to your model setting. Each EF is reported for the clinical study as a whole. Disease, chamber size and imaging plane vary across cases.</p>
+<article><strong>25%</strong><p>Dilated LV with severe global hypokinesis.</p><a href="https://youtu.be/fxFZhDtHZ9M">A4C, PLAX &amp; PSAX ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7888685/">Article ↗</a></article>
+<article><strong>40–45%</strong><p>Marked basal to mid inferoseptal hypokinesis.</p><a href="https://youtu.be/CRhBwLIsLRg">A4C ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10082640/">Article ↗</a></article>
+<article><strong>60%</strong><p>No regional wall motion abnormalities reported.</p><a href="https://youtu.be/K1s9sI8ckvQ">A4C ↗</a><a href="https://youtu.be/_UGS9V5PvoE">PLAX ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9244857/">Article ↗</a></article>
+<article><strong>75%</strong><p>Mild LV hypertrophy. This high EF example does not represent every normal heart.</p><a href="https://vimeo.com/999202329">PLAX ↗</a><a href="https://vimeo.com/999202342">PSAX ↗</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11332960/">Article ↗</a></article>
+</section>
+<section id="sources" hidden>
+<h3>English adaptation</h3>
+<p>The <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab ↗</a> uses modified echo recordings. Its animation files were unavailable for this English adaptation, so the lab draws each frame from a new anatomical model. The selected EF controls illustrative motion. No volumes are measured, and the animation has not been clinically validated. The overlay is a visual aid only.</p>
+<h3>Original teaching clips</h3>
+<p>I.A.C. van der Bilt / CardioNetworks ECHOpedia · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></p>
+<p><a href="https://commons.wikimedia.org/wiki/File:A4C_normal_(CardioNetworks_ECHOpedia).webm">A4C ↗</a> · <a href="https://commons.wikimedia.org/wiki/File:PLAXnormal_(CardioNetworks_ECHOpedia).webm">PLAX ↗</a> · <a href="https://commons.wikimedia.org/wiki/File:SAXPAP_normal_(CardioNetworks_ECHOpedia).webm">PSAX ↗</a> · <a href="https://www.echopedia.org/animations/lv_function.html">Echopedia simulator ↗</a></p>
+<h3>Measurement and interpretation</h3>
+<p><a href="https://www.asecho.org/wp-content/uploads/2025/04/2015_ChamberQuantificationREV.pdf">ASE/EACVI chamber quantification, 2015 ↗</a><br><a href="https://www.asecho.org/wp-content/uploads/2019/01/2019_Comprehensive-TTE.pdf">ASE adult TTE guideline, 2019 ↗</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7923056/">BSE standard views and wall segments, 2021 ↗</a></p>
+</section>
+</dialog>
+<script>
+const icons={
+book:"M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20",
+help:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.2",
+sliders:"M3 7H8M12 7H21M3 17H13M17 17H21M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+target:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 11v2",
+apex:"M11 3Q6 6 2 18Q12 24 22 18Q19 9 13 3ZM12 5C9 8 10 12 10 20M5 14L10 13L18 14M12 5Q17 7 17 14",
+long:"M11 3Q6 6 2 18Q12 24 22 18Q19 9 13 3ZM6 12L17 9M4 17L14 15L19 12M14 15L15 20",
+short:"M11 3Q6 6 2 18Q12 24 22 18Q19 9 13 3ZM16 14a4 4 0 1 1-8 0 4 4 0 0 1 8 0M6 15Q5 9 12 8",
+pin:"M14 3L21 10 18 11 14 15 14 20 4 10 9 10 13 6ZM9 15L3 21",
+play:"M6 4L20 12 6 20Z",pause:"M7 5H9V19H7ZM15 5H17V19H15Z",
+slow:"M3 18a10 10 0 1 1 18 0H3ZM12 14L7 9",
+ed:"M4 10V4H10M14 20H20V14M4 4L10 10M20 20L14 14",
+es:"M10 4V10H4M20 14H14V20M4 4L10 10M20 20L14 14",
+eye:"M2 12Q12 -4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+reset:"M3 4V10H9M4 9A9 9 0 1 1 5 18",
+video:"M3 5H21V19H3ZM10 9L15 12 10 15Z"
+};
+document.querySelectorAll("[data-i]").forEach(i=>i.outerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i.dataset.i]+'"/></svg>');
+document.querySelectorAll("[data-ef]").forEach((b,i)=>b.insertAdjacentHTML("afterbegin",'<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="16" r="14" stroke-dasharray="3 3" opacity=".65"/><circle cx="16" cy="16" r="'+(6+i*1.85)+'"/></svg>'));
+const W=520,H=380,P=Math.PI,{sin,cos,abs,min,max,sqrt,exp}=Math;
+const buf=document.createElement("canvas");buf.width=W;buf.height=H;
+const g=buf.getContext("2d",{willReadFrequently:true}),out=g.createImageData(W,H);
+const grid=new Float32Array(W*H), field=(sx,sy)=>{
+ const w=Math.ceil(W/sx)+1,n=Float32Array.from({length:w*(Math.ceil(H/sy)+1)},()=>Math.random()*2-1);
+ return grid.map((_,i)=>{
+ let x=(i%W)/sx,y=(i/W|0)/sy,j=(y|0)*w+(x|0);
+ x%=1;y%=1;
+ return (n[j]*(1-x)+n[j+1]*x)*(1-y)+(n[j+w]*(1-x)+n[j+w+1]*x)*y
+ })
+};
+const fine=field(2.9,1.3),salt=field(1,1),mid=field(6,3),cloud=field(13,9),warp=field(18,12),haze=field(33,27);
+const points=[];
+for(let i=0;i<grid.length;i++){
+ const x=i%W-260,y=(i/W|0)+6,r=Math.hypot(x,y);
+ if(r<378&&r>25&&abs(x)<y*.94){
+  points.push(i);
+  const a=Math.atan2(x,y);
+  grid[i]=(.92+.13*cos(13*a)+.1*sin(39*a)+.04*sin(215*a))*min(1,(378-r)*.13,(y*.94-abs(x))*.18,(r-25)*.3)
+ }
+}
+function ink(d,w,v,fill=0){
+ let p=typeof d=="string"?new Path2D(d):d;
+ let color=t=>"rgb("+t+","+t+","+t+")";
+ if(fill){g.fillStyle=color(fill);g.fill(p)}
+ if(w){g.lineWidth=w;g.strokeStyle=color(v);g.stroke(p)}
+}
+function line(arr){
+ let p=new Path2D();arr.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));return p
+}
+function oval(x,y,a,b,angle,v){
+ let p=new Path2D();p.ellipse(x,y,a,b,angle,0,P*2);ink(p,0,0,v)
+}
+function anatomy(s,o,view,pattern,ef,paint){
+ const a=s*(.052+(ef-15)*(.00425+.000034*(ef-15))),b=a*.41;
+ const ap=pattern===1||pattern===2,weak=pattern===3,strong=pattern===4;
+ const L=weak?.14:1,R=strong?.14:1;
+ const paths=[];
+ if(paint){
+ g.fillStyle="#303030";g.fillRect(0,0,W,H);
+ g.lineCap=g.lineJoin="round";
+ ink("M52 68 Q265 -18 496 72",55,91);
+ ink("M165 54 Q245 34 370 52",5,161);
+ ink("M0 272 Q230 413 516 270",9,98)
+ }
+ if(view===0){
+ function side(k){
+ return Array.from({length:49},(_,i)=>{
+ let u=i/48,t=u*u,r=(k<0?L:R),f=ap?(pattern===1?0:-.5):r;
+ if(ap)r=f+(1-f)*min(1,max(0,(t-.2)*2.6));
+ let x=279+23*t+k*(65*sqrt(sin(t*1.68))*(1-.22*t**5))*(1-a*r);
+ return [x,57+(180+5*k)*t*(1-b*r)+a*(ap?f:1)*12*(1-t)]
+ })
+ }
+ const l=side(-1),r=side(1),[x,y]=l[48],[u,v]=r[48];
+ const lv=line([...l.reverse(),...r]);
+ paths.push(lv);
+ if(paint){
+ let z=y-14,h=141+20*s;
+ ink(`M252 89Q193 98 155 155Q${h-12} 184 ${h} ${z}C92 242 77 320 165 327Q228 334 242 298L${x-8} ${z}Q251 135 252 89`,17,88,15);
+ ink(`M${x} ${y}Q223 322 269 344Q334 376 371 309Q384 267 ${u} ${v}`,17,97,14);
+ ink(`M${x} ${y}Q223 322 269 344Q334 376 371 309Q384 267 ${u} ${v}`,5,162);
+ ink(`M${h-22} 240Q80 331 191 335 M${h-12} ${z-5} Q157 143 205 105`,6,137);
+ ink(`M${h} ${z} q10 ${-27*o-7} ${36-25*o} ${-6-19*o} M${x-15} ${z+6} q-11 -8 ${h+36-x+15+26*o} ${-12-o*22} M163 148L215 174`,5,150);
+ ink(lv,45+23*a,110,10);ink(lv,36+23*a,92);ink(lv,23+25*a,75);
+ ink(lv,0,0,13);ink(lv,5,134);
+ ink(`M${x} ${y} Q${x+14} ${y-4-o*26} ${x+(u-x)*.57-o*25} ${y-7-o*38} M${u} ${v} Q${u-9} ${v-11} ${x+(u-x)*.57+o*22} ${y-7-o*25}`,6,211);
+ let [m,n]=r[32];oval(m-5,n+14,12,24,-.29,105);
+ ink(`M${m-7} ${n+12}L${u-22} ${v-15} M${m-8} ${n+20}L${u-26} ${v-9}`,2,112)
+ }
+ }
+ if(view===1){
+ const t=a*57*L,f=a*59*R,j=322-50*a;
+ const top=`M31 184Q170 ${147+t} 251 ${141+t} Q306 ${134+t} 351 104`,bottom=`M28 282Q165 ${273-f} ${j} ${242-f}`;
+ paths.push(new Path2D(`M110 ${163+.58*t} Q192 ${145+t} 251 ${141+t}Q278 ${139+t} 301 ${129+t*.74}`),new Path2D(`M65 ${279-f*.2} Q178 ${269-f} ${j-18} ${245-f}`));
+ if(paint){
+ ink(`M106 126 Q278 17 362 77L340 112L105 ${156+t*.6}Z`,16,113,14);
+ ink(`M300 181Q404 140 421 209Q445 273 379 286Q314 299 ${j} ${241-f}Z`,17,100,13);
+ ink("M301 174L427 119L409 70L278 134Z",0,0,15);
+ ink(`${top}L388 108L336 177L${j} ${242-f}Q165 ${273-f} 28 282Z`,0,0,14);
+ for(let [d,k] of [[top,L],[bottom,R]]){
+ let offset=d===top?-1:1;
+ g.save();g.translate(0,offset*(12+8*a*k));ink(d,27+16*a*k,104);g.restore();ink(d,5,163)
+ }
+ ink(`M39 315Q138 ${321-f} ${j} ${278-f}Q391 312 457 264`,11,183);
+ ink(`M318 126Q388 79 458 56M328 177Q404 140 463 103`,9,192);
+ ink(`M355 107l${14*s-12} ${26-23*s} M375 156l${14*s-32} ${-23+14*s}`,4,167);
+ ink(`M329 177Q${320-o*11} ${182-13*o} ${j-21-32*o} ${207-f*.6-31*o} M${j} ${242-f}Q${j-15} ${230-f} ${j-21-o*13} ${207-f*.6+17*o}`,6,212);
+ oval(161,258-f*.82,44,13,-.16,113);ink(`M195 ${254-f*.82}L${j-22} ${213-f*.7}`,2,114);
+ oval(352,326,23,21,0,10)
+ }
+ }
+ if(view===2){
+ const ring=(pad=0)=>line(Array.from({length:101},(_,i)=>{
+ let q=i*P/50,c=cos(q),d=sin(q),w=c*.8+d*.6,k=1-(weak?max(0,-w):strong?max(0,w):0)*.93;
+ let rad=76*(1-a*k)+pad*(1+.86*a*k)+1.8*sin(5*q+s)+1.7*cos(7*q)+1.3*sin(q*12);
+ return [268+c*rad,202+d*rad*.98]
+ }));
+ paths.push(ring());
+ if(paint){
+ ink(`M149 215Q97 154 172 87Q231 ${32+15*s} 322 ${89+8*s}L265 170L181 234Z`,17,105,8);
+ ink("M121 274 Q234 400 394 274",12,161);
+ ink(ring(26),6,136,102);ink(ring(17),10,76);ink(ring(),5,142,14);
+ for(let q of [.77,2.19]){
+ let r=60*(1-a);oval(268+r*cos(q),202+r*sin(q),17+a*4,12+a*4,q,142)
+ }
+ }
+ }
+ return paths
+}
+function echo(view,ef,pattern,t,guide,zoom){
+ const s=t<.38?.5-.5*cos(P*t/.38):t<.73?.59+.41*cos(P*(t-.38)/.35):.09+.09*cos(P*(t-.73)/.27);
+ const o=t<.42?0:min(1,exp(-(((t-.55)/.10)**2))+.66*exp(-(((t-.89)/.08)**2)));
+ let path=anatomy(s,o,view,pattern,ef,true);
+ const src=g.getImageData(0,0,W,H).data,d=out.data;
+ for(let p=0;p<points.length;p++){
+ let i=points[p],x=(i%W)-[293,190,268][view],y=(i/W|0)-[67,201,202][view];
+ let u=s*ef*.0043*min(1,max(0,(245-abs(x))/100),max(0,(367-(i/W|0))/100));
+ if(view===0&&pattern)u*=min(1,max(pattern===1?0:-.4,(y-32)/60));
+ if(view===1)u*=min(1,max(0,(158-abs(y))/80));
+ if(view===2)u*=min(1,max(0,(205-abs(y))/95));
+ let j=i+Math.round((view===1?min(82,x)*.33:x)*u+2*warp[i])+W*Math.round(y*u*(view===0?.48:1));
+ if(j<0||j>=grid.length||abs(j%W-i%W)>100)j=i;
+ let a=i+Math.round(warp[j]*7+3*mid[j])+W*Math.round(cloud[j]*4.2+2*mid[j]);
+ if(a<W+4||a>grid.length-W-5||abs(a%W-i%W)>50)a=i;
+ const k=a*4,b=(src[k]*2+src[k-4]+src[k+4]+src[k-W*4]+src[k+W*4]+src[k-12]+src[k+12])/8;
+ let c=(b*(.87+cloud[j]*.42+haze[j]*.48+mid[j]*.6+fine[j]*.74+salt[j]*.32)+9*fine[i]-5)*grid[i];
+ d[i*4]=c*.96;d[i*4+1]=c;d[i*4+2]=c*1.045;d[i*4+3]=255
+ }
+ g.putImageData(out,0,0);
+ ctx.fillStyle="#030609";ctx.fillRect(0,0,W,H);ctx.save();
+ if(zoom){let [x,y,m]=[[295,150,1.49],[205,195,1.42],[268,202,1.48]][view];ctx.translate(260,190);ctx.scale(m,m);ctx.translate(-x,-y)}
+ ctx.filter='blur(.65px)';ctx.drawImage(buf,0,0);ctx.filter='none';
+ if(guide){
+ ctx.lineWidth=1.8;ctx.strokeStyle="#ffcb7d";ctx.setLineDash([5,4]);
+ anatomy(0,0,view,pattern,ef,false).forEach(p=>ctx.stroke(p));
+ ctx.setLineDash([]);ctx.strokeStyle="#50ffe4";path.forEach(p=>ctx.stroke(p))
+ }
+ ctx.restore()
+}
+const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
+const ctx=$("scan").getContext("2d");
+const views=["A4C","PLAX","PSAX"];
+let view=0,ef=60,pattern=0,guess=50,quiz=false,answer=0,revealed=false,round=0,score=0;
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches,slow=false,t=0,last=0;
+const clue=[
+"Watch the LV on the right. Compare inward motion of both walls and the movement of the mitral annulus toward the apex.",
+"Compare the upper septum with the lower inferolateral wall. Watch both wall thickening and cavity narrowing.",
+"At the papillary muscles, compare inward motion around the LV. The crescent-shaped RV borders the septum."
+];
+const regional=[
+"","The apex stays nearly still while the base contracts.","The apex bulges outward while the base contracts.",
+"The upper septal wall thickens less than the opposite wall.","The lower inferolateral wall moves inward less than the septum.",
+"Watch the wall next to the crescent-shaped RV. It moves less than the lateral wall.","Watch the outer LV wall opposite the RV. It moves less than the septum."
+];
+const press=(id,on)=>$(id).setAttribute("aria-pressed",String(on));
+const val=()=>quiz?guess:ef;
+const targetEF=()=>quiz?answer:ef;
+function frame(){
+ echo(view,targetEF(),quiz||!pattern?0:pattern>2?(pattern%2?3:4):pattern,t,$("guide").checked,$("zoom").checked);
+ $("seek").value=Math.round(t*1000);
+ $("seek").style.setProperty("--pct",t*100+"%");
+}
+function refresh(){
+ const locked=quiz&&revealed,n=val(),step=quiz?5:1;
+ press("explore",!quiz);press("quiz",quiz);press("speed",slow);
+ press("ed",!playing&&t===0);press("es",!playing&&t===.38);
+ views.forEach((v,i)=>press(v,i===view));
+ $("phase").textContent=playing?"Playing":t===0?"End-diastole":t===.38?"End-systole":"Paused";
+ $("phase").classList.toggle("still",!playing);
+ $("badge").textContent=views[view]+"  /  "+(quiz&&!revealed?"EF hidden":(!quiz&&pattern?"Base ":"EF ")+targetEF()+"%");
+ $("pause").hidden=!playing;$("play").hidden=playing;
+ $("reset").hidden=quiz;$("baseline").hidden=!pattern;$("normal").hidden=quiz;$("challenge").hidden=!quiz;
+ $("legend").hidden=!$("guide").checked;
+ $("readout").textContent=quiz?"Your estimate":pattern?"Baseline EF":"Model EF";
+ for(let id of ["range","number"]){
+ let el=$(id);el.step=step;el.value=n;el.disabled=locked
+ }
+ $("range").style.setProperty("--pct",(n-15)/65*100+"%");
+ $("less").disabled=locked||n===15;$("more").disabled=locked||n===80;
+ $("pattern").value=pattern;
+ all("[data-ef]").forEach(b=>b.setAttribute("aria-pressed",String(!pattern&&ef===+b.dataset.ef)));
+ $("hint").textContent=quiz?clue[view]:regional[pattern]||clue[view];
+ $("round").textContent="Case "+round;
+ $("score").textContent=score+" / "+(round-(revealed?0:1))+" within 5 pts";
+ $("check").hidden=revealed;$("next").hidden=!revealed;
+ $("result").hidden=!revealed;
+ $("instruction").hidden=revealed;
+ if(revealed){
+ let diff=guess-answer;
+ $("result").textContent="Model EF "+answer+"% · "+(diff?Math.abs(diff)+" points "+(diff>0?"high":"low"):"Exact match")
+ }
+ frame()
+}
+function setVal(n){
+ if(quiz&&revealed)return;
+ n=min(80,max(15,Math.round(n/(quiz?5:1))*(quiz?5:1)));
+ if(quiz)guess=n;else ef=n;
+ refresh()
+}
+function newCase(){
+ let choices=Array.from({length:14},(_,i)=>15+5*i).filter(i=>i!==answer);
+ answer=choices[Math.floor(Math.random()*choices.length)];
+ guess=50;revealed=false;round++;t=playing?0:.38;refresh()
+}
+$("quiz").onclick=()=>{if(quiz)return;quiz=true;round=score=0;newCase()};
+$("explore").onclick=()=>{if(!quiz)return;quiz=false;revealed=false;if(pattern)view=Math.floor((pattern-1)/2);refresh()};
+$("range").oninput=e=>setVal(+e.target.value);
+$("number").onchange=e=>setVal(e.target.value===""?val():+e.target.value);
+$("number").onkeydown=e=>{if(e.key==="Enter")e.target.blur()};
+$("number").onfocus=e=>e.target.select();
+$("less").onclick=()=>setVal(val()-(quiz?5:1));$("more").onclick=()=>setVal(val()+(quiz?5:1));
+all("[data-ef]").forEach(b=>b.onclick=()=>{pattern=0;setVal(+b.dataset.ef)});
+$("pattern").onchange=e=>{pattern=+e.target.value;if(pattern)view=Math.floor((pattern-1)/2);refresh()};
+views.forEach((v,i)=>$(v).onclick=()=>{if(view!==i&&!quiz)pattern=0;view=i;refresh()});
+$("check").onclick=()=>{if(!quiz||revealed)return;revealed=true;if(abs(guess-answer)<=5)score++;refresh();$("next").focus()};
+$("next").onclick=()=>{newCase();$("range").focus()};
+$("guide").onchange=$("zoom").onchange=refresh;
+function toggle(){playing=!playing;refresh()}
+$("pause").onclick=$("play").onclick=toggle;
+$("speed").onclick=()=>{slow=!slow;refresh()};
+function freeze(x){t=x;playing=false;refresh()}
+$("ed").onclick=()=>freeze(0);$("es").onclick=()=>freeze(.38);
+$("seek").oninput=e=>freeze(+e.target.value/1000);
+$("pin").onclick=()=>{press("pin",$("viewer").classList.toggle("pinned"))};
+$("reset").onclick=()=>{pattern=view=t=0;ef=60;slow=false;$("guide").checked=true;$("zoom").checked=false;$("viewer").classList.toggle("pinned",false);press("pin",false);playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;refresh()};
+document.onkeydown=e=>{
+ if(e.target.matches("input,select,button,a,summary")||document.querySelector("dialog[open]"))return;
+ if(e.code==="Space"){e.preventDefault();if(!e.repeat)toggle()}
+};
+function tick(ts){
+ if(playing&&!document.hidden&&ts-last>=31){
+ t=(t+min(65,ts-last)/(slow?1950:975))%1;last=ts;frame()
+ }
+ requestAnimationFrame(tick)
+}
+refresh();requestAnimationFrame(tick);
+all("a").forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"});
+all("[data-open]").forEach(b=>b.onclick=()=>{
+ const name=b.dataset.open;
+ $("title").textContent={help:"How to use the lab",guidebook:"EF guide",library:"Published echo cases",sources:"Sources & methods"}[name];
+ all("dialog section").forEach(s=>s.hidden=s.id!==name);
+ const n=targetEF();
+ all("article").forEach((a,i)=>a.classList.toggle("near",(!quiz||revealed)&&(quiz||!pattern)&&i===(n<=32?0:n<=52?1:n<=67?2:3)));
+ $("modal").showModal();$("modal").scrollTop=0
+});
+$("close").onclick=()=>$("modal").close();
+$("modal").onclick=e=>{let r=$("modal").getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$("modal").close()};
+</script>
+</body>
+</html>

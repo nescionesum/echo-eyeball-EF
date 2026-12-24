@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+# Case libraries and media never belong in source control
+.ef-library
+*.mp4
+*.mov
+*.m4v
+*.avi
+*.mkv
+*.webm
+*.wmv
+*.mpg
+*.mpeg
+*.dcm
+*.dicom
+studies.csv
+clips.csv
+!docs/examples/*.csv
+# Signing material
+*.jks
+*.keystore
+keystore.properties
