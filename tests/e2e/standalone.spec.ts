@@ -53,7 +53,7 @@ test('explore: views, patterns, comparison and playback', async ({ page }) => {
   await page.getByRole('button', { name: /A4C/ }).click(); await expect(page.getByLabel('Wall motion')).toHaveValue('0');
   await page.getByLabel('Compare side by side').check(); await expect(page.locator('#cap2')).toHaveText('Reference 60%');
   await page.getByRole('button', { name: 'Systole', exact: true }).click(); await expect(page.getByRole('button', { name: 'Play' })).toBeVisible(); await expect(page.locator('#seek')).toHaveValue('380');
-  for (const name of ['Guide', 'Real echo videos', 'Sources and methods']) { await page.getByRole('button', { name }).click(); await expect(page.getByRole('dialog').getByRole('heading', { name, level: 2 })).toBeVisible(); await page.getByRole('button', { name: 'Close' }).click(); }
+  for (const name of ['About', 'Guide', 'Real echo videos', 'Sources and methods']) { await page.getByRole('button', { name, exact: true }).click(); await expect(page.getByRole('dialog').getByRole('heading', { name, level: 2 })).toBeVisible(); await page.getByRole('button', { name: 'Close' }).click(); }
 });
 
 test('ER mode: explore shows the range and the pop-up explains it', async ({ page }) => {
