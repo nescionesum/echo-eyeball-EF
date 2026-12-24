@@ -209,7 +209,7 @@ dialog::backdrop{background:#030406d9}
  </div>
  <div id="summary" hidden></div>
 </aside>
-<footer><p>For education only. Simulated loops, not patients. Do not use for clinical decisions.</p><div><button class="plain" data-open="real">Real echo videos</button><button class="plain" data-open="sources">Sources and methods</button></div></footer>
+<footer><p>For education only. Simulated loops, not patients. Do not use for clinical decisions.</p><div><button class="plain" data-open="about">About</button><button class="plain" data-open="real">Real echo videos</button><button class="plain" data-open="sources">Sources and methods</button></div></footer>
 </div>
 <dialog id="modal" aria-labelledby="title"><div class="dhead"><h2 id="title" tabindex="-1"></h2><button class="plain" id="close" aria-label="Close">Close</button></div>
 <div class="dbody" data-page="guide" hidden>
@@ -251,6 +251,14 @@ dialog::backdrop{background:#030406d9}
  <div class="case"><b>60%</b><div style="display:block;margin:0"><p>No regional wall motion abnormalities reported.</p><div><a href="https://youtu.be/K1s9sI8ckvQ">A4C video</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9244857/">Article</a></div></div></div>
  <div class="case"><b>75%</b><div style="display:block;margin:0"><p>Mild LV hypertrophy. Not typical of every normal heart.</p><div><a href="https://vimeo.com/999202342">PSAX video</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11332960/">Article</a></div></div></div>
 </div>
+<div class="dbody" data-page="about" hidden>
+ <h3>What this is</h3>
+ <p>A practice tool for estimating LVEF by eye. Every loop is a computer drawing, not a patient. For education only.</p>
+ <h3>Origin</h3>
+ <p>The original draft was the <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a>. This is a modified version. The echo loops were redrawn, and the original's recordings are not used.</p>
+ <h3>Modified by</h3>
+ <p>Vamsi</p>
+</div>
 <div class="dbody" data-page="sources" hidden>
  <h3>The model</h3>
  <p>Every loop is drawn by this page. No patient images are used. The EF is calculated from the drawn A4C outline by the single-plane method of disks. PSAX uses the same contraction setting.</p>
@@ -258,7 +266,7 @@ dialog::backdrop{background:#030406d9}
  <h3>Privacy</h3>
  <p>The page has no tracking and loads nothing from the internet. Results disappear when you close it.</p>
  <h3>Credits</h3>
- <p>Idea: the <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a>. Its recordings are not used here. Reference clips: I.A.C. van der Bilt, CardioNetworks ECHOpedia, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>: <a href="https://commons.wikimedia.org/wiki/File:A4C_normal_(CardioNetworks_ECHOpedia).webm">A4C</a>, <a href="https://commons.wikimedia.org/wiki/File:SAXPAP_normal_(CardioNetworks_ECHOpedia).webm">PSAX</a>. Typeface: Schibsted Grotesk, SIL Open Font License 1.1.</p>
+ <p>Original draft: <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a>. Its recordings are not used here. Reference clips: I.A.C. van der Bilt, CardioNetworks ECHOpedia, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>: <a href="https://commons.wikimedia.org/wiki/File:A4C_normal_(CardioNetworks_ECHOpedia).webm">A4C</a>, <a href="https://commons.wikimedia.org/wiki/File:SAXPAP_normal_(CardioNetworks_ECHOpedia).webm">PSAX</a>. Typeface: Schibsted Grotesk, SIL Open Font License 1.1.</p>
  <h3>References</h3>
  <p><a href="https://www.asecho.org/wp-content/uploads/2025/04/2015_ChamberQuantificationREV.pdf">ASE/EACVI chamber quantification, 2015</a><br><a href="https://www.asecho.org/wp-content/uploads/2019/01/2019_Comprehensive-TTE.pdf">ASE adult TTE guideline, 2019</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7923056/">BSE standard views and wall segments, 2021</a></p>
 </div></dialog>
@@ -555,7 +563,7 @@ const toggle=()=>{playing=!playing;refresh()},freeze=x=>{t=x;const was=playing;p
 $("play").onclick=toggle;$("speed").onclick=()=>{slow=!slow;refresh()};
 $("ed").onclick=()=>freeze(0);$("es").onclick=()=>freeze(ES);$("seek").oninput=e=>freeze(min(.999,e.target.value/1000));
 document.onkeydown=e=>{if(e.code==="Space"&&!e.repeat&&!e.target.closest("input,select,button,a,dialog")){e.preventDefault();toggle()}};
-const TITLES={levels:"ER mode and Cardiologist mode",guide:"Guide",real:"Real echo videos",sources:"Sources and methods"};
+const TITLES={about:"About",levels:"ER mode and Cardiologist mode",guide:"Guide",real:"Real echo videos",sources:"Sources and methods"};
 all("[data-open]").forEach(b=>b.onclick=()=>{
  const page=b.dataset.open;$("title").textContent=TITLES[page];all("[data-page]").forEach(p=>p.hidden=p.dataset.page!==page);
  all(".case").forEach((c,i)=>c.classList.toggle("near",!game&&!pattern&&i===(ef<=32?0:ef<=52?1:ef<=67?2:3)));
