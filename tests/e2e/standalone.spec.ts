@@ -19,6 +19,7 @@ test('the drawn outline has the labeled EF, also when size and tilt vary', async
 });
 
 test('a guess round hides the EF until the answer and scores it', async ({ page }) => {
+  await expect(page.getByLabel('ER mode', { exact: true })).toBeChecked(); await page.getByLabel('ER mode', { exact: true }).uncheck();
   await page.getByRole('button', { name: 'Guess the EF' }).click();
   for (let i = 0; i < 10; i++) {
     const ef = await run<number>(page, 'current().ef');
@@ -73,7 +74,7 @@ test('ER mode round: four ranges, hidden answers, ranges scored', async ({ page 
     await expect(page.locator('#gresult h2')).toHaveText(i ? 'Correct range' : band ? 'One range too low' : 'One range too high');
     await page.getByRole('button', { name: i === 9 ? 'See results' : 'Next case' }).click();
   }
-  await expect(page.locator('#summary .stats')).toContainText('9/10'); await expect(page.locator('.grid .miss')).toHaveCount(1);
+  await expect(page.locator('#summary .stats')).toContainText('9/10'); await expect(page.locator('.chart circle')).toHaveCount(10); await expect(page.locator('.chart circle[fill="#62f0d6"]')).toHaveCount(9);
   await page.getByLabel('ER mode', { exact: true }).uncheck(); await expect(page.getByRole('button', { name: /^Submit/ })).toBeVisible();
 });
 

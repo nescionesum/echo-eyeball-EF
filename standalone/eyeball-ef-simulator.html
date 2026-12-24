@@ -69,14 +69,12 @@ figcaption{padding-top:8px;text-align:center;font-weight:600}figcaption b{font-w
 #play{flex:1.3 1 0}
 aside{padding-top:8px;min-width:0}
 aside{position:relative}#level{position:absolute;right:0;z-index:2;display:flex;align-items:center}
-#level input{background:#17917d}#level span{color:var(--soft)}#level:has(:checked) .on,#level:not(:has(:checked)) .off{color:var(--text)}#level #info{margin-right:-10px}
+#level input{background:#ffd60a}#level input:after{background:#0a0d11}#level span{color:var(--soft)}#level:has(:checked) .on,#level:not(:has(:checked)) .off{color:#ffd60a}#level #info{margin-right:-10px}
 #level .switch{gap:8px;font-weight:600;font-size:15px}#info{width:44px;padding:0;color:var(--soft)}#info svg{width:22px;height:22px}
 #qtitle,#readout:not(.soft),#sumtitle{min-height:44px;display:flex;align-items:center}
 .bands{display:flex;gap:3px;margin-top:4px}.bands i{height:6px;border-radius:6px;background:#39434f}.bands .on{background:var(--text)}
 #band{margin-top:10px;font-weight:600}#band span{color:var(--soft);font-weight:400}
 .answers.four{grid-template-columns:1fr 1fr;margin-top:8px}.four button{flex-direction:column;align-items:flex-start;gap:0;font-size:19px;font-weight:700;padding:9px 16px}.four button span{font-size:14px;font-weight:400;color:var(--soft)}
-.grid{border-collapse:collapse;width:100%;margin:10px 0 18px;font-variant-numeric:tabular-nums;font-size:14px;table-layout:fixed}.grid th{font-weight:400;color:var(--soft);padding:6px 2px}.grid th[scope=row]{text-align:left}.grid td{text-align:center;height:44px;border:3px solid var(--bg);background:var(--raise);border-radius:10px;color:var(--edge)}
-.grid .hit{color:var(--now);font-weight:700;font-size:18px}.grid .miss{color:var(--bad);font-weight:700;font-size:18px}.grid caption{font-variant-numeric:normal;text-align:left;color:var(--soft);padding-bottom:4px}
 .ranges{display:grid;gap:14px;margin-top:12px}.ranges div{display:grid;grid-template-columns:84px 1fr;gap:12px}.ranges b{color:var(--text);font-size:18px;line-height:1.35}.ranges strong{display:block;color:var(--text);font-weight:600}
 aside section+section{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
 .big{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0}
@@ -176,7 +174,7 @@ dialog::backdrop{background:#030406d9}
  <div class="legend note" id="legend"><span>Wall now</span><span class="l-ed">End-diastole</span><span class="l-bad" id="lbad">Abnormal wall</span></div>
 </main>
 <aside>
- <div id="level"><label class="switch"><span class="off">Cardiologist</span><input id="er" type="checkbox" aria-label="ER mode"><span class="on">ER</span></label><button class="plain" id="info" data-open="levels" aria-label="About ER mode and Cardiologist mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11V17M12 7V7.1"/></svg></button></div>
+ <div id="level"><label class="switch"><span class="off">Cardiologist</span><input id="er" type="checkbox" checked aria-label="ER mode"><span class="on">ER</span></label><button class="plain" id="info" data-open="levels" aria-label="About ER mode and Cardiologist mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11V17M12 7V7.1"/></svg></button></div>
  <section id="quizhead" hidden><h2 id="qtitle" tabindex="-1"></h2><div class="dots" id="dots" aria-hidden="true"></div></section>
  <section id="value" style="border:0;margin:0;padding:0">
   <h2 id="readout">Model EF</h2>
@@ -216,7 +214,7 @@ dialog::backdrop{background:#030406d9}
 <dialog id="modal" aria-labelledby="title"><div class="dhead"><h2 id="title" tabindex="-1"></h2><button class="plain" id="close" aria-label="Close">Close</button></div>
 <div class="dbody" data-page="guide" hidden>
  <h3>Practice modes</h3>
- <p><b>Explore:</b> set an EF, change the wall motion, and compare two loops in step. <b>Guess the EF:</b> ten loops, one estimate each. Switch to <b>ER</b> to work with four ranges in place of an exact number. <b>Wall motion:</b> ten loops, normal or abnormal. Drag along the volume curve to scrub through the beat.</p>
+ <p><b>Explore:</b> set an EF, change the wall motion, and compare two loops in step. <b>Guess the EF:</b> ten loops, one estimate each. The yellow switch sets <b>ER</b> (four ranges) or <b>Cardiologist</b> (an exact number). <b>Wall motion:</b> ten loops, normal or abnormal. Drag along the volume curve to scrub through the beat.</p>
  <h3>What to look at</h3>
  <p><b>A4C:</b> compare the inward motion of the septum and lateral wall. Watch the mitral annulus move toward the apex.</p>
  <p><b>PSAX:</b> the round cavity should shrink evenly around the papillary muscles. The crescent-shaped RV borders the septum.</p>
@@ -397,7 +395,7 @@ const OPTIONS=[["normal","global",1,2],["normal","global",3,4]];
 /* ER mode. Quiz cases are drawn from `from` to `to`, away from the cutoffs. `mid` stands for a chosen range in the comparison. */
 const BANDS=[{label:"<30%",name:"Severely reduced",lo:15,hi:30,from:15,to:27,mid:22},{label:"30–49%",name:"Reduced",lo:30,hi:50,from:33,to:47,mid:40},{label:"50–64%",name:"Normal",lo:50,hi:65,from:53,to:62,mid:58},{label:"65%+",name:"Hyperdynamic",lo:65,hi:80,from:68,to:80,mid:74}];
 const bandOf=e=>e<30?0:e<50?1:e<65?2:3,safe=t=>t.replace("<","&lt;");
-let er=false;
+let er=true;
 let mode="explore",view=0,ef=60,pattern=0,guess=50,playing=!matchMedia("(prefers-reduced-motion: reduce)").matches,slow=false,t=0,last=0;
 let game=null; /* {cases, at, done:[answers], open} */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -495,12 +493,19 @@ function wallPanel(c,done){
  $("wresult").innerHTML=done?`<h2>${mine===c.kind?"Correct":KIND[c.kind]}</h2><p class="soft">${WHY[c.kind]}</p>`:"";
  $("wnext").hidden=!done;$("wnext").textContent=nextLabel();
 }
+/* Each dot sits at the model EF, in the middle of the range that was chosen. Dots that would touch are moved apart. */
+function rangeChart(g){
+ const L=11,T=84,lo=b=>b.lo===15?L:b.lo,hi=b=>b.hi===80?T:b.hi,X=v=>62+(v-L)*3.18,Y=v=>258-(v-L)*3.4,seen=[];
+ const dots=g.done.map((a,i)=>{const x=X(g.cases[i].ef);let k=0,y;do{y=Y((lo(BANDS[a])+hi(BANDS[a]))/2)+[0,-13,13][k%3];k++}while(k<3&&seen.some(p=>Math.hypot(p[0]-x,p[1]-y)<12));seen.push([x,y]);return `<circle cx="${x}" cy="${y}" r="6" fill="${{good:"#62f0d6",near:"#ffc46b",off:"#ff8d7c"}[grade(i)]}" stroke="#07090c" stroke-width="1.5"/>`}).join("");
+ return `<svg class="chart" viewBox="0 0 300 298" role="img" aria-label="The range you chose against the model EF for each case">${BANDS.map(b=>`<rect x="${X(lo(b))}" y="${Y(hi(b))}" width="${X(hi(b))-X(lo(b))}" height="${Y(lo(b))-Y(hi(b))}" fill="#ffffff17"/><path d="M${X(L)} ${Y(hi(b))}H${X(T)}M${X(hi(b))} ${Y(L)}V${Y(T)}" stroke="#262e39"/><text x="56" y="${Y((lo(b)+hi(b))/2)+4}" text-anchor="end">${safe(b.label)}</text>`).join("")}<path d="M${X(L)} ${Y(T)}V${Y(L)}H${X(T)}" fill="none" stroke="#39434f"/>${[30,50,65].map(v=>`<text x="${X(v)}" y="274" text-anchor="middle">${v}</text>`).join("")}<text x="${X(47)}" y="292" text-anchor="middle">Model EF (%)</text><text x="9" y="${Y(47)}" text-anchor="middle" transform="rotate(-90 9 ${Y(47)})">Your range</text>${dots}</svg>`;
+}
 function summary(){
  const g=game,n=g.cases.length;let html,text;
  if(g.er){
   const pairs=g.done.map((a,i)=>[a,bandOf(g.cases[i].ef)]),ok=k=>pairs.filter(([a,b])=>abs(a-b)<=k).length,hi=pairs.filter(([a,b])=>a>b).length,lo=pairs.filter(([a,b])=>a<b).length;
   html=`<div class="stats"><div><b>${ok(0)}/${n}</b><span>correct range</span></div><div><b>${hi}</b><span>read too high</span></div><div><b>${lo}</b><span>read too low</span></div></div>
-  <table class="grid"><caption>Rows: model range. Columns: your answer.</caption><tr><td style="background:none"></td>${BANDS.map(b=>`<th scope="col">${safe(b.label)}</th>`).join("")}</tr>${BANDS.map((b,i)=>`<tr><th scope="row">${safe(b.label)}</th>${BANDS.map((_,j)=>{const k=pairs.filter(([a,m])=>m===i&&a===j).length;return `<td class="${k?i===j?"hit":"miss":""}">${k||"·"}</td>`}).join("")}</tr>`).join("")}</table>`;
+  <p>${abs(hi-lo)<2?"No clear tendency to read high or low in this round.":hi>lo?"You tended to read high in this round.":"You tended to read low in this round."}</p>
+  ${rangeChart(g)}<p class="small soft">Shaded: correct range. Above the shading: read too high. Below: read too low.</p>`;
   text=`Eyeball EF Lab, simulated loops, ER mode: ${ok(0)}/${n} in the correct range, ${hi} too high, ${lo} too low.`;
  }else if(mode==="guess"){
   const e=g.done.map((a,i)=>a-g.cases[i].ef),w=k=>e.filter(d=>abs(d)<=k).length,bias=round(e.reduce((a,b)=>a+b,0)/n);
