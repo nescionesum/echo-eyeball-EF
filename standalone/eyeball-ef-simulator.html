@@ -68,6 +68,16 @@ figcaption{padding-top:8px;text-align:center;font-weight:600}figcaption b{font-w
 .transport button{flex:1 1 0;white-space:nowrap;padding-inline:10px}
 #play{flex:1.3 1 0}
 aside{padding-top:8px;min-width:0}
+aside{position:relative}#level{position:absolute;right:0;z-index:2;display:flex;align-items:center}
+#level input{background:#17917d}#level span{color:var(--soft)}#level:has(:checked) .on,#level:not(:has(:checked)) .off{color:var(--text)}#level #info{margin-right:-10px}
+#level .switch{gap:8px;font-weight:600;font-size:15px}#info{width:44px;padding:0;color:var(--soft)}#info svg{width:22px;height:22px}
+#qtitle,#readout:not(.soft),#sumtitle{min-height:44px;display:flex;align-items:center}
+.bands{display:flex;gap:3px;margin-top:4px}.bands i{height:6px;border-radius:6px;background:#39434f}.bands .on{background:var(--text)}
+#band{margin-top:10px;font-weight:600}#band span{color:var(--soft);font-weight:400}
+.answers.four{grid-template-columns:1fr 1fr;margin-top:8px}.four button{flex-direction:column;align-items:flex-start;gap:0;font-size:19px;font-weight:700;padding:9px 16px}.four button span{font-size:14px;font-weight:400;color:var(--soft)}
+.grid{border-collapse:collapse;width:100%;margin:10px 0 18px;font-variant-numeric:tabular-nums;font-size:14px;table-layout:fixed}.grid th{font-weight:400;color:var(--soft);padding:6px 2px}.grid th[scope=row]{text-align:left}.grid td{text-align:center;height:44px;border:3px solid var(--bg);background:var(--raise);border-radius:10px;color:var(--edge)}
+.grid .hit{color:var(--now);font-weight:700;font-size:18px}.grid .miss{color:var(--bad);font-weight:700;font-size:18px}.grid caption{font-variant-numeric:normal;text-align:left;color:var(--soft);padding-bottom:4px}
+.ranges{display:grid;gap:14px;margin-top:12px}.ranges div{display:grid;grid-template-columns:84px 1fr;gap:12px}.ranges b{color:var(--text);font-size:18px;line-height:1.35}.ranges strong{display:block;color:var(--text);font-weight:600}
 aside section+section{margin-top:26px;padding-top:22px;border-top:1px solid var(--line)}
 .big{display:flex;align-items:center;justify-content:space-between;margin:2px 0 0}
 .big button{width:52px;height:52px;border-radius:50%;padding:0;font-size:26px;font-weight:400}
@@ -121,12 +131,16 @@ dialog::backdrop{background:#030406d9}
  #stage{max-width:640px;width:100%;margin:auto}aside{max-width:640px;width:100%;margin:auto;padding-top:20px}
  canvas{max-height:46vh}
 }
+@media(max-height:690px){#guess.asking{position:static!important}}
+@media(max-width:359px){#level .off{display:none}}
 @media(max-width:480px){
  .transport{gap:6px}.transport button{font-size:14px;padding-inline:4px;gap:5px}.transport .ph svg{display:none}
  .trace-box,.trace-box input::-webkit-slider-runnable-track,.trace-box input::-webkit-slider-thumb{height:52px}
  .trace{margin-top:8px}.big input{font-size:76px}aside{padding-top:14px}
  #screens:not(.two){margin:0 -16px}.dots{margin:8px 0 10px}
- .quiz .ends{display:none}.quiz .big input{font-size:60px}.quiz .big{margin-top:-6px}
+ .quiz .ends{display:none}#qtitle{margin-top:-8px}.asking #level{margin-top:-8px}
+ .asking .trace-box,.asking .trace-box input::-webkit-slider-runnable-track,.asking .trace-box input::-webkit-slider-thumb{height:36px}
+ .asking canvas{max-height:max(150px,calc(100svh - 546px))}.asking:has(#er:checked) canvas{max-height:max(150px,calc(100svh - 506px))}.quiz .dots{margin:2px 0 8px}.quiz .big input{font-size:60px}.quiz .big{margin-top:-6px}
  #guess.asking{position:sticky;bottom:0;background:var(--bg);padding:6px 0 10px}#guess.asking .result{margin:0}
  .quiz.asking #legend{display:none}
 }
@@ -162,15 +176,18 @@ dialog::backdrop{background:#030406d9}
  <div class="legend note" id="legend"><span>Wall now</span><span class="l-ed">End-diastole</span><span class="l-bad" id="lbad">Abnormal wall</span></div>
 </main>
 <aside>
+ <div id="level"><label class="switch"><span class="off">Cardiologist</span><input id="er" type="checkbox" aria-label="ER mode"><span class="on">ER</span></label><button class="plain" id="info" data-open="levels" aria-label="About ER mode and Cardiologist mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11V17M12 7V7.1"/></svg></button></div>
  <section id="quizhead" hidden><h2 id="qtitle" tabindex="-1"></h2><div class="dots" id="dots" aria-hidden="true"></div></section>
  <section id="value" style="border:0;margin:0;padding:0">
   <h2 id="readout">Model EF</h2>
   <div class="big"><button id="less" aria-label="Decrease">&minus;</button><label><input id="number" type="number" min="15" max="80" inputmode="numeric" aria-labelledby="readout">%</label><button id="more" aria-label="Increase">+</button></div>
   <input type="range" id="range" min="15" max="80" aria-labelledby="readout">
   <div class="ends"><span>15%</span><span>80%</span></div>
+  <div id="ranged" hidden><div class="bands" aria-hidden="true"></div><p id="band" role="status"></p></div>
  </section>
  <div id="explore">
-  <div class="presets"><button data-ef="60">Normal<small>60%</small></button><button data-ef="45">Mild<small>45%</small></button><button data-ef="35">Moderate<small>35%</small></button><button data-ef="20">Severe<small>20%</small></button></div>
+  <div class="presets" id="exact"><button data-ef="60">Normal<small>60%</small></button><button data-ef="45">Mild<small>45%</small></button><button data-ef="35">Moderate<small>35%</small></button><button data-ef="20">Severe<small>20%</small></button></div>
+  <div class="presets" id="byrange" hidden></div>
   <section style="margin-top:26px;padding-top:22px;border-top:1px solid var(--line)">
    <label class="field">Wall motion<select id="pattern"><option value="0">Uniform contraction</option><optgroup label="A4C"><option value="1">Apical akinesis</option><option value="2">Apical dyskinesis</option></optgroup><optgroup label="PSAX"><option value="3">Septal hypokinesis</option><option value="4">Lateral hypokinesis</option></optgroup></select></label>
    <p class="small soft note" id="hint"></p>
@@ -184,6 +201,7 @@ dialog::backdrop{background:#030406d9}
  </div>
  <div id="guess" hidden>
   <div class="result" id="gresult" role="status"></div>
+  <div class="answers four" id="ranges" role="group" aria-label="Your estimate"></div>
   <button id="submit" class="go">Submit</button><button id="gnext" class="go"></button>
  </div>
  <div id="wall" hidden>
@@ -198,7 +216,7 @@ dialog::backdrop{background:#030406d9}
 <dialog id="modal" aria-labelledby="title"><div class="dhead"><h2 id="title" tabindex="-1"></h2><button class="plain" id="close" aria-label="Close">Close</button></div>
 <div class="dbody" data-page="guide" hidden>
  <h3>Practice modes</h3>
- <p><b>Explore:</b> set an EF, change the wall motion, and compare two loops in step. <b>Guess the EF:</b> ten loops, one estimate each. <b>Wall motion:</b> ten loops, normal or abnormal. Drag along the volume curve to scrub through the beat.</p>
+ <p><b>Explore:</b> set an EF, change the wall motion, and compare two loops in step. <b>Guess the EF:</b> ten loops, one estimate each. Switch to <b>ER</b> to work with four ranges in place of an exact number. <b>Wall motion:</b> ten loops, normal or abnormal. Drag along the volume curve to scrub through the beat.</p>
  <h3>What to look at</h3>
  <p><b>A4C:</b> compare the inward motion of the septum and lateral wall. Watch the mitral annulus move toward the apex.</p>
  <p><b>PSAX:</b> the round cavity should shrink evenly around the papillary muscles. The crescent-shaped RV borders the septum.</p>
@@ -210,6 +228,24 @@ dialog::backdrop{background:#030406d9}
  <p>Adult biplane reference ranges are 52 to 72% for men and 54 to 74% for women. The presets are examples only. <a href="https://www.asecho.org/wp-content/uploads/2025/04/2015_ChamberQuantificationREV.pdf#page=7">ASE/EACVI, Table 2</a></p>
  <p>Fractional area change in PSAX describes one slice. It is not EF. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5100240/">Area versus volume</a></p>
 </div>
+<div class="dbody" data-page="levels" hidden>
+ <h3>Cardiologist mode: a number</h3>
+ <p>You estimate one EF, such as 45%. The score counts estimates within 5 and 10 points.</p>
+ <p>A number read by eye is less exact than it looks. In one study of 35 readers, the same reader's repeat estimates of the same loop differed with a standard deviation of 7.6 points. <a href="https://doi.org/10.1007/s10554-015-0659-1">Cole, 2015</a></p>
+ <h3>ER mode: an actionable range</h3>
+ <p>You choose one of four ranges. The question is which group of causes to think about first, not whether the EF is 40 or 45%.</p>
+ <div class="ranges">
+  <div><b>&lt;30%</b><span><strong>Severely reduced</strong>In a hypotensive patient, a cardiac cause moves up the list.</span></div>
+  <div><b>30–49%</b><span><strong>Reduced</strong>Pump function is impaired. It may be new or old, so an earlier echo helps.</span></div>
+  <div><b>50–64%</b><span><strong>Normal</strong>A low EF does not explain the presentation. Regional, valve, right heart and pericardial problems, and heart failure with preserved EF, remain possible.</span></div>
+  <div><b>65%+</b><span><strong>Hyperdynamic</strong>In shock, think of low preload or low vascular tone, such as hypovolemia or sepsis.</span></div>
+ </div>
+ <h3>Evidence and limits</h3>
+ <p>In 51 hypotensive ED patients, trained emergency physicians and a cardiologist had 84% weighted agreement on function category. Mean EF was 25% with a cardiac cause and 48% without. <a href="https://doi.org/10.1111/j.1553-2712.2002.tb00242.x">Moore, 2002</a></p>
+ <p>In ED patients with undifferentiated hypotension, hyperdynamic function was 94% specific but only 33% sensitive for sepsis. That study defined hyperdynamic as an EF above 55%. <a href="https://doi.org/10.1097/01.shk.0000186931.02852.5f">Jones, 2005</a></p>
+ <p>These four ranges are a teaching choice for this simulator. Published ED studies often use 30% and 55% as cutoffs. An EF of 65% or more can be normal: ASE/EACVI reference ranges reach 72% in men and 74% in women.</p>
+ <p>An EF next to a cutoff can fall on either side by eye. Quiz cases in ER mode therefore stay at least 3 points away from each cutoff. The ranges do not replace clinical judgment and are not treatment advice.</p>
+</div>
 <div class="dbody" data-page="real" hidden>
  <p>Published cases on other websites. Each EF was reported for the whole study. These links need an internet connection.</p><br>
  <div class="case"><b>25%</b><div style="display:block;margin:0"><p>Dilated LV with severe global hypokinesis.</p><div><a href="https://youtu.be/fxFZhDtHZ9M">Video, several views</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7888685/">Article</a></div></div></div>
@@ -220,7 +256,7 @@ dialog::backdrop{background:#030406d9}
 <div class="dbody" data-page="sources" hidden>
  <h3>The model</h3>
  <p>Every loop is drawn by this page. No patient images are used. The EF is calculated from the drawn A4C outline by the single-plane method of disks. PSAX uses the same contraction setting.</p>
- <p>The quizzes vary size, tilt, brightness and heart rate. All loops still share one basic anatomy, and the model has not been clinically validated. The ±5 and ±10 point limits are teaching choices.</p>
+ <p>The quizzes vary size, tilt, brightness and heart rate. All loops still share one basic anatomy, and the model has not been clinically validated. The ±5 and ±10 point limits and the ER mode ranges are teaching choices.</p>
  <h3>Privacy</h3>
  <p>The page has no tracking and loads nothing from the internet. Results disappear when you close it.</p>
  <h3>Credits</h3>
@@ -358,6 +394,10 @@ const ROUND=10,HINT=[
 const KIND={normal:"Normal",global:"Global hypokinesis",1:"Apical akinesis",2:"Apical dyskinesis",3:"Septal hypokinesis",4:"Lateral hypokinesis"};
 const WHY={normal:"Every wall moves inward well and evenly.",global:"Every wall moves poorly, with no single region standing out.",1:HINT[1],2:HINT[2],3:HINT[3],4:HINT[4]};
 const OPTIONS=[["normal","global",1,2],["normal","global",3,4]];
+/* ER mode. Quiz cases are drawn from `from` to `to`, away from the cutoffs. `mid` stands for a chosen range in the comparison. */
+const BANDS=[{label:"<30%",name:"Severely reduced",lo:15,hi:30,from:15,to:27,mid:22},{label:"30–49%",name:"Reduced",lo:30,hi:50,from:33,to:47,mid:40},{label:"50–64%",name:"Normal",lo:50,hi:65,from:53,to:62,mid:58},{label:"65%+",name:"Hyperdynamic",lo:65,hi:80,from:68,to:80,mid:74}];
+const bandOf=e=>e<30?0:e<50?1:e<65?2:3,safe=t=>t.replace("<","&lt;");
+let er=false;
 let mode="explore",view=0,ef=60,pattern=0,guess=50,playing=!matchMedia("(prefers-reduced-motion: reduce)").matches,slow=false,t=0,last=0;
 let game=null; /* {cases, at, done:[answers], open} */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -367,7 +407,8 @@ const current=()=>game?game.cases[min(game.at,ROUND-1)]:{ef,pattern,vary:STILL};
 const answered=()=>!!game&&game.done.length>game.at,over=()=>!!game&&game.at>=ROUND;
 function start(m){
  mode=m;game=null;t=playing?0:ES;
- if(m==="guess")game={at:0,done:[],cases:shuffle(Array.from({length:14},(_,i)=>15+5*i)).slice(0,ROUND).map(ef=>({ef,pattern:0,vary:vary()}))};
+ if(m==="guess"&&er)game={er,at:0,done:[],cases:shuffle([0,1,2,3,0,1,2,3,...shuffle([0,1,2,3]).slice(0,ROUND-8)]).map(b=>({ef:round(between(BANDS[b].from-.49,BANDS[b].to+.49)),pattern:0,vary:vary()}))};
+ else if(m==="guess")game={at:0,done:[],cases:shuffle(Array.from({length:14},(_,i)=>15+5*i)).slice(0,ROUND).map(ef=>({ef,pattern:0,vary:vary()}))};
  if(m==="wall"){
   const deck=[0,1].flatMap(v=>OPTIONS[v].map(k=>[v,k]));
   game={at:0,done:[],cases:shuffle([...deck,...shuffle([...deck]).slice(0,ROUND-deck.length)]).map(([v,k])=>({view:v,kind:k,pattern:+k||0,ef:round(k==="global"?between(20,34):between(57,65)),vary:vary()}))};
@@ -378,12 +419,14 @@ function start(m){
 function next(){game.at++;guess=50;t=playing?0:ES;if(!over()&&mode==="wall")view=current().view;refresh();$(over()?"sumtitle":"qtitle").focus({preventScroll:!over()});if(innerWidth<=900)scrollTo({top:0})}
 
 /* ---------- Screen ---------- */
+const mine=()=>game.er?BANDS[game.done[game.at]].mid:game.done[game.at]; /* The answer as an EF that can be drawn. */
+const hit=()=>game.er?bandOf(current().ef)===game.done[game.at]:current().ef===game.done[game.at];
 const showEF=()=>!game||mode==="guess"&&answered();
 const guideOn=()=>!game?$("guideOn").checked:answered();
-const pairing=()=>!game?$("compare").checked:mode==="guess"&&answered()&&current().ef!==game.done[game.at]&&!over();
+const pairing=()=>!game?$("compare").checked:mode==="guess"&&answered()&&!over()&&!hit();
 function frame(){
  const c=current(),two=pairing(),o={guide:guideOn()&&!over(),zoom:!game&&$("zoom").checked,square:two};
- echo($("scan"),{...c,view,ef:two&&game?game.done[game.at]:c.ef},t,o);
+ echo($("scan"),{...c,view,ef:two&&game?mine():c.ef},t,o);
  if(two)echo($("scan2"),game?{...c,view}:{ef:+$("ref").value,pattern:0,vary:STILL,view},t,o);
  $("seek").value=round(t*1000);
 }
@@ -404,21 +447,25 @@ function refresh(){
  document.querySelector("aside").style.cssText=fin?"max-width:520px;width:100%;margin:auto":"";
  $("play").innerHTML=playing?icon("pause")+"Pause":icon("play")+"Play";press($("speed"),slow);press($("ed"),!playing&&t===0);press($("es"),!playing&&t===ES);
  $("screens").classList.toggle("two",two);$("second").hidden=$("cap1").hidden=!two;
- if(two){$("cap1").innerHTML=game?`Your estimate <b>${game.done[game.at]}%</b>`:pattern?`Base <b>${ef}%</b>, ${KIND[pattern].toLowerCase()}`:`Selected <b>${ef}%</b>`;$("cap2").innerHTML=game?`Model <b>${c.ef}%</b>`:`Reference <b>${$("ref").value}%</b>`}
+ if(two){$("cap1").innerHTML=game?.er?`Your range <b>${safe(BANDS[game.done[game.at]].label)}</b>, drawn at ${mine()}%`:game?`Your estimate <b>${mine()}%</b>`:pattern?`Base <b>${ef}%</b>, ${KIND[pattern].toLowerCase()}`:`Selected <b>${ef}%</b>`;$("cap2").innerHTML=game?`Model <b>${c.ef}%</b>`:`Reference <b>${$("ref").value}%</b>`}
  const what=["Apical four-chamber","Parasternal short axis"][view];
  $("scan").setAttribute("aria-label",`Simulated loop. ${what}${two?". "+$("cap1").textContent:""}`);$("scan2").setAttribute("aria-label",two?`Simulated loop. ${what}. ${$("cap2").textContent}`:"");
  $("app").classList.toggle("quiz",!!game);$("app").classList.toggle("asking",!!game&&!done&&!fin);$("guess").classList.toggle("asking",!done);
  $("legend").style.visibility=guideOn()?"":"hidden";$("lbad").hidden=!(guideOn()&&c.pattern);
  $("explore").hidden=mode!=="explore";$("quizhead").hidden=!game||fin;$("guess").hidden=mode!=="guess"||fin;$("wall").hidden=mode!=="wall"||fin;$("summary").hidden=!fin;
- $("value").hidden=mode==="wall"||fin||done;
+ $("value").hidden=mode==="wall"||fin||done||!!game?.er;
+ $("er").checked=er;$("level").hidden=mode==="wall"||mode==="guess"&&!fin&&game.done.length>0;
  if(!done&&mode!=="wall"){
-  $("readout").textContent=game?"Your estimate":pattern?"EF of the unaffected walls":"Model EF";$("readout").className=game?"soft":"";$("readout").style.fontSize=game?"16px":"";
+  $("readout").textContent=game?"Your estimate":pattern?"Baseline EF":"Model EF";$("readout").className=game?"soft":"";$("readout").style.fontSize=game?"16px":"";
   for(const id of ["range","number"]){$(id).step=game?5:1;$(id).value=n}
   $("range").style.setProperty("--p",(n-15)/65*100+"%");$("less").disabled=n<=15;$("more").disabled=n>=80;
  }
  if(!game){
-  $("pattern").value=pattern;all("[data-ef]").forEach(b=>press(b,!pattern&&ef===+b.dataset.ef));$("refbox").hidden=!two;$("zoom").disabled=two;
-  $("hint").textContent=HINT[pattern]+(pattern&&pattern<3?` The EF of the whole outline is ${round(outlineEF(c))}%.`:pattern?" The overall EF is not calculated.":"");
+  $("pattern").value=pattern;all("[data-ef]").forEach(b=>press(b,!pattern&&ef===+b.dataset.ef));$("refbox").hidden=!two;
+  $("exact").hidden=er;$("ranged").hidden=$("byrange").hidden=!er;
+  if(er){const b=bandOf(ef);$("ranged").firstChild.innerHTML=BANDS.map((x,i)=>`<i class="${i===b?"on":""}" style="flex:${x.hi-x.lo}"></i>`).join("");$("band").innerHTML=`${BANDS[b].name} <span>${safe(BANDS[b].label)}</span>`;all("[data-band]").forEach(x=>press(x,!pattern&&+x.dataset.band===b))}
+  $("zoom").disabled=two;
+  $("hint").textContent=HINT[pattern]+(pattern?" The baseline EF applies to the unaffected walls.":"")+(pattern&&pattern<3?` The EF of the whole outline is ${round(outlineEF(c))}%.`:pattern?" The overall EF is not calculated.":"");
  }else if(!fin){
   $("qtitle").textContent=`Case ${game.at+1} of ${ROUND}`;
   $("dots").innerHTML=game.cases.map((_,i)=>`<i class="${i<game.done.length?grade(i):i===game.at?"here":""}"></i>`).join("");
@@ -426,9 +473,16 @@ function refresh(){
  }else summary();
  trace();frame();
 }
-const grade=i=>{const a=game.done[i],c=game.cases[i];if(mode==="wall")return a===c.kind?"good":"off";const d=abs(a-c.ef);return d<=5?"good":d<=10?"near":"off"};
+const grade=i=>{const a=game.done[i],c=game.cases[i];if(mode==="wall")return a===c.kind?"good":"off";if(game.er){const d=abs(a-bandOf(c.ef));return d===0?"good":d===1?"near":"off"}const d=abs(a-c.ef);return d<=5?"good":d<=10?"near":"off"};
 const nextLabel=()=>game.at===ROUND-1?"See results":"Next case";
+function rangePanel(c,done){
+ const a=game.done[game.at],b=bandOf(c.ef),d=a-b;
+ $("submit").hidden=true;$("ranges").hidden=done;$("gnext").hidden=!done;$("gnext").textContent=nextLabel();
+ $("gresult").innerHTML=done?`<h2>${!d?"Correct range":(abs(d)===1?"One range":["","","Two","Three"][abs(d)]+" ranges")+" too "+(d>0?"high":"low")}</h2><div class="stats" style="grid-template-columns:1fr 1fr"><div><b>${safe(BANDS[a].label)}</b><span>Your range</span></div><div><b id="answer">${c.ef}%</b><span>Model EF, ${BANDS[b].name.toLowerCase()} (${safe(BANDS[b].label)})</span></div></div>${d?`<p class="soft">The two loops play in step, so compare how far the walls travel.</p>`:""}`:"";
+}
 function guessPanel(c,done){
+ if(game.er)return rangePanel(c,done);
+ $("ranges").hidden=true;
  $("submit").hidden=done;$("gnext").hidden=!done;$("gnext").textContent=nextLabel();$("submit").textContent=`Submit ${guess}%`;
  if(!done){$("gresult").textContent="";return}
  const d=game.done[game.at]-c.ef;
@@ -443,7 +497,12 @@ function wallPanel(c,done){
 }
 function summary(){
  const g=game,n=g.cases.length;let html,text;
- if(mode==="guess"){
+ if(g.er){
+  const pairs=g.done.map((a,i)=>[a,bandOf(g.cases[i].ef)]),ok=k=>pairs.filter(([a,b])=>abs(a-b)<=k).length,hi=pairs.filter(([a,b])=>a>b).length,lo=pairs.filter(([a,b])=>a<b).length;
+  html=`<div class="stats"><div><b>${ok(0)}/${n}</b><span>correct range</span></div><div><b>${hi}</b><span>read too high</span></div><div><b>${lo}</b><span>read too low</span></div></div>
+  <table class="grid"><caption>Rows: model range. Columns: your answer.</caption><tr><td style="background:none"></td>${BANDS.map(b=>`<th scope="col">${safe(b.label)}</th>`).join("")}</tr>${BANDS.map((b,i)=>`<tr><th scope="row">${safe(b.label)}</th>${BANDS.map((_,j)=>{const k=pairs.filter(([a,m])=>m===i&&a===j).length;return `<td class="${k?i===j?"hit":"miss":""}">${k||"·"}</td>`}).join("")}</tr>`).join("")}</table>`;
+  text=`Eyeball EF Lab, simulated loops, ER mode: ${ok(0)}/${n} in the correct range, ${hi} too high, ${lo} too low.`;
+ }else if(mode==="guess"){
   const e=g.done.map((a,i)=>a-g.cases[i].ef),w=k=>e.filter(d=>abs(d)<=k).length,bias=round(e.reduce((a,b)=>a+b,0)/n);
   const X=v=>40+(v-10)*3.4,Y=v=>262-(v-10)*3.4;
   html=`<div class="stats"><div><b>${w(5)}/${n}</b><span>within 5 points</span></div><div><b>${w(10)}/${n}</b><span>within 10 points</span></div><div><b>${esc(bias)}</b><span>average difference</span></div></div>
@@ -451,7 +510,7 @@ function summary(){
   <svg class="chart" viewBox="0 0 300 300" role="img" aria-label="Your estimate against the model EF for each case"><path d="M${X(10)} ${Y(20)}L${X(75)} ${Y(85)}L${X(85)} ${Y(85)}L${X(85)} ${Y(75)}L${X(20)} ${Y(10)}L${X(10)} ${Y(10)}Z" fill="#ffffff0d"/><path d="M${X(10)} ${Y(10)}L${X(85)} ${Y(85)}" stroke="#66727f"/><path d="M${X(10)} ${Y(85)}V${Y(10)}H${X(85)}" fill="none" stroke="#39434f"/>
   ${[20,40,60,80].map(v=>`<text x="${X(v)}" y="278" text-anchor="middle">${v}</text><text x="34" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join("")}<text x="${X(47)}" y="295" text-anchor="middle">Model EF (%)</text><text x="12" y="${Y(47)}" text-anchor="middle" transform="rotate(-90 12 ${Y(47)})">Your estimate (%)</text>
   ${g.done.map((a,i)=>`<circle cx="${X(g.cases[i].ef)}" cy="${Y(a)}" r="6" fill="${{good:"#62f0d6",near:"#ffc46b",off:"#ff8d7c"}[grade(i)]}" stroke="#07090c" stroke-width="1.5"/>`).join("")}</svg><p class="small soft">On the line: exact. Shaded: within 10 points. Above the line: estimate too high.</p>`;
-  text=`Eyeball EF Lab, simulated loops: ${w(5)}/${n} within 5 points, ${w(10)}/${n} within 10, average difference ${esc(bias)}.`;
+  text=`Eyeball EF Lab, simulated loops, Cardiologist mode: ${w(5)}/${n} within 5 points, ${w(10)}/${n} within 10, average difference ${esc(bias)}.`;
  }else{
   const miss=g.cases.map((c,i)=>[c,g.done[i]]).filter(([c,a])=>a!==c.kind);
   html=`<div class="stats"><div><b>${n-miss.length}/${n}</b><span>correct</span></div></div>${miss.length?`<h3>Missed</h3><ul class="missed">${miss.map(([c,a])=>`<li>${KIND[c.kind]} in ${["A4C","PSAX"][c.view]}<br><span class="soft">You chose ${KIND[a].toLowerCase()}. ${WHY[c.kind]}</span></li>`).join("")}</ul>`:""}`;
@@ -475,17 +534,23 @@ $("number").onfocus=e=>e.target.select();
 $("number").onkeydown=e=>{if(e.key==="Enter")e.target.blur()};
 $("less").onclick=()=>set(value()-(game?5:1));$("more").onclick=()=>set(value()+(game?5:1));
 all("[data-ef]").forEach(b=>b.onclick=()=>{pattern=0;set(b.dataset.ef)});
+$("byrange").innerHTML=BANDS.map((b,i)=>`<button data-band="${i}" aria-label="${b.name}, ${safe(b.label)}">${safe(b.label)}<small>${b.mid}%</small></button>`).join("");
+all("[data-band]").forEach(b=>b.onclick=()=>{pattern=0;set(BANDS[b.dataset.band].mid)});
+$("ranges").innerHTML=BANDS.map((b,i)=>`<button data-range="${i}">${safe(b.label)}<span>${b.name}</span></button>`).join("");
+const answer=a=>{if(answered())return;game.done.push(a);refresh();$("gnext").focus({preventScroll:true});if(innerWidth<=900)scrollTo({top:0})};
+all("[data-range]").forEach(b=>b.onclick=()=>answer(+b.dataset.range));
+$("er").onchange=e=>{er=e.target.checked;if(game)start(mode);else refresh()};
 $("pattern").onchange=e=>{pattern=+e.target.value;if(pattern)view=pattern>2?1:0;refresh()};
 all("[data-view]").forEach(b=>b.onclick=()=>{const v=+b.dataset.view;if(!game&&v!==view)pattern=0;view=v;refresh()});
 all("[data-mode]").forEach(b=>b.onclick=()=>{if(b.dataset.mode!==mode||over())start(b.dataset.mode)});
-$("submit").onclick=()=>{if(answered())return;game.done.push(guess);refresh();$("gnext").focus({preventScroll:true});if(innerWidth<=900)scrollTo({top:0})};
+$("submit").onclick=()=>answer(guess);
 $("gnext").onclick=$("wnext").onclick=next;
 for(const id of ["guideOn","zoom","compare","ref"])$(id).onchange=refresh;
 const toggle=()=>{playing=!playing;refresh()},freeze=x=>{t=x;const was=playing;playing=false;was||x===0||x===ES?refresh():(press($("ed"),false),press($("es"),false),frame())};
 $("play").onclick=toggle;$("speed").onclick=()=>{slow=!slow;refresh()};
 $("ed").onclick=()=>freeze(0);$("es").onclick=()=>freeze(ES);$("seek").oninput=e=>freeze(min(.999,e.target.value/1000));
 document.onkeydown=e=>{if(e.code==="Space"&&!e.repeat&&!e.target.closest("input,select,button,a,dialog")){e.preventDefault();toggle()}};
-const TITLES={guide:"Guide",real:"Real echo videos",sources:"Sources and methods"};
+const TITLES={levels:"ER mode and Cardiologist mode",guide:"Guide",real:"Real echo videos",sources:"Sources and methods"};
 all("[data-open]").forEach(b=>b.onclick=()=>{
  const page=b.dataset.open;$("title").textContent=TITLES[page];all("[data-page]").forEach(p=>p.hidden=p.dataset.page!==page);
  all(".case").forEach((c,i)=>c.classList.toggle("near",!game&&!pattern&&i===(ef<=32?0:ef<=52?1:ef<=67?2:3)));

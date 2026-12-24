@@ -55,10 +55,40 @@ test('explore: views, patterns, comparison and playback', async ({ page }) => {
   for (const name of ['Guide', 'Real echo videos', 'Sources and methods']) { await page.getByRole('button', { name }).click(); await expect(page.getByRole('dialog').getByRole('heading', { name, level: 2 })).toBeVisible(); await page.getByRole('button', { name: 'Close' }).click(); }
 });
 
+test('ER mode: explore shows the range and the pop-up explains it', async ({ page }) => {
+  await page.getByLabel('ER mode', { exact: true }).check();
+  for (const [ef, text] of [[29, 'Severely reduced <30%'], [30, 'Reduced 30–49%'], [49, 'Reduced 30–49%'], [50, 'Normal 50–64%'], [64, 'Normal 50–64%'], [65, 'Hyperdynamic 65%+']] as const) { await page.locator('#number').fill(String(ef)); await page.locator('#number').blur(); await expect(page.locator('#band')).toHaveText(text); }
+  await page.getByRole('button', { name: 'About ER mode and Cardiologist mode' }).click(); await expect(page.getByRole('dialog')).toContainText('ASE/EACVI reference ranges reach 72%'); await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByLabel('ER mode', { exact: true }).uncheck(); await expect(page.locator('#band')).toBeHidden();
+});
+
+test('ER mode round: four ranges, hidden answers, ranges scored', async ({ page }) => {
+  expect(await run<boolean>(page, `(()=>{er=true;let ok=true;for(let i=0;i<200;i++){start('guess');const n=[0,0,0,0];for(const c of game.cases){n[bandOf(c.ef)]++;if([30,50,65].some(k=>Math.abs(c.ef-k)<3&&!(c.ef<k&&k-c.ef>=3)))ok=false;if(c.ef<15||c.ef>80)ok=false}if(Math.min(...n)<2)ok=false}er=false;start('explore');return ok})()`)).toBe(true);
+  await page.getByRole('button', { name: 'Guess the EF' }).click(); await page.getByLabel('ER mode', { exact: true }).check();
+  for (let i = 0; i < 10; i++) {
+    const [ef, band] = await run<[number, number]>(page, '[current().ef,bandOf(current().ef)]'), pick = i === 0 ? (band ? band - 1 : 1) : band;
+    await expect(page.locator('#answer')).toHaveCount(0); expect(await page.locator('#app').innerText()).not.toMatch(new RegExp(`Model EF|ESV is|\\b${ef}%`));
+    await expect(page.locator('[data-range]').nth(3)).toBeInViewport({ ratio: 1 }); await page.locator('[data-range]').nth(pick).click();
+    await expect(page.locator('#answer')).toHaveText(`${ef}%`); await expect(page.getByLabel('ER mode', { exact: true })).toBeHidden(); await expect(page.locator('#second')).toBeVisible({ visible: i === 0 });
+    await expect(page.locator('#gresult h2')).toHaveText(i ? 'Correct range' : band ? 'One range too low' : 'One range too high');
+    await page.getByRole('button', { name: i === 9 ? 'See results' : 'Next case' }).click();
+  }
+  await expect(page.locator('#summary .stats')).toContainText('9/10'); await expect(page.locator('.grid .miss')).toHaveCount(1);
+  await page.getByLabel('ER mode', { exact: true }).uncheck(); await expect(page.getByRole('button', { name: /^Submit/ })).toBeVisible();
+});
+
+test('on common phone sizes the whole question fits without covering itself', async ({ page }) => {
+  for (const [width, height] of [[360, 640], [390, 664], [390, 760], [412, 839]] as const) for (const er of [false, true]) {
+    await page.setViewportSize({ width, height }); await run(page, `er=${er};start('guess');scrollTo(0,0)`);
+    const gap = await run<number>(page, "$('guess').getBoundingClientRect().top-(er?$('dots'):$('range')).getBoundingClientRect().bottom");
+    expect(gap, `${width}x${height} ${er}`).toBeGreaterThanOrEqual(-8);
+  }
+});
+
 test('fits every screen, with touch-size buttons', async ({ page }) => {
-  for (const [width, height] of [[320, 640], [360, 740], [844, 390], [768, 1024], [1920, 1080]] as const) for (const mode of ['explore', 'guess', 'wall']) {
-    await page.setViewportSize({ width, height }); await page.locator(`[data-mode=${mode}]`).click();
-    expect(await run<number>(page, 'document.documentElement.scrollWidth-innerWidth'), `${width} ${mode}`).toBeLessThanOrEqual(0);
+  for (const [width, height] of [[320, 640], [360, 740], [844, 390], [768, 1024], [1920, 1080]] as const) for (const mode of ['explore', 'guess', 'wall'] as const) for (const er of [false, true]) {
+    await page.setViewportSize({ width, height }); await run(page, `er=${er};refresh()`); await run(page, `start('${mode}')`);
+    expect(await run<number>(page, 'document.documentElement.scrollWidth-innerWidth'), `${width} ${mode} ${er}`).toBeLessThanOrEqual(0);
     expect(await run<string[]>(page, "all('button').filter(b=>b.offsetParent&&b.offsetHeight<44).map(b=>b.textContent)")).toEqual([]);
   }
 });
