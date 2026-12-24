@@ -23,6 +23,10 @@ There are two kinds of case, each with its own tick box:
 | Understand the code | [docs/architecture.md](docs/architecture.md) |
 | See what was tested and what was not | [docs/test-report.md](docs/test-report.md) |
 
+## Single-file simulator
+
+`standalone/eyeball-ef-simulator.html` is a separate edition for sharing. It is one file with simulated A4C and PSAX loops only, and it works offline. It opens in a browser on Android and computers. iPhone file previews cannot run it, so iPhone users need a web link. It is written by hand and needs no build step.
+
 ## Requirements
 
 - Node.js 22 or newer
