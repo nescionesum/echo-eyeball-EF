@@ -275,6 +275,8 @@ dialog::backdrop{background:#030406d9}
  <p>A practice tool for estimating LVEF by eye. Every loop is a computer drawing, not a patient. For education only.</p>
  <h3>Origin</h3>
  <p>The original draft was the <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a>. This is a modified version. The echo loops were redrawn, and the original's recordings are not used.</p>
+ <h3>Playback</h3>
+ <p id="rate"></p>
  <h3>Modified by</h3>
  <p>Vamsi</p>
 </div>
@@ -299,7 +301,7 @@ const beat=t=>t<ES?.5-.5*cos(P*t/ES):t<.73?.59+.41*cos(P*(t-ES)/.35):.09+.09*cos
 const SEGS=[[
  {id:"bis",name:"Basal inferoseptal",wall:"Septum",v:["RCA"],side:0,from:39,to:48},{id:"mis",name:"Mid inferoseptal",wall:"Septum",v:["RCA","LAD"],side:0,from:28,to:39},{id:"aps",name:"Apical septal",wall:"Apex",v:["LAD"],side:0,from:9,to:28},
  {id:"apx",name:"Apex",wall:"Apex",v:["LAD"]},{id:"apl",name:"Apical lateral",wall:"Apex",v:["LAD","LCx"],side:1,from:9,to:28},{id:"mal",name:"Mid anterolateral",wall:"Lateral wall",v:["LAD","LCx"],side:1,from:28,to:39},{id:"bal",name:"Basal anterolateral",wall:"Lateral wall",v:["LAD","LCx"],side:1,from:39,to:48}],[
- {id:"ma",name:"Mid anterior",wall:"Anterior wall",v:["LAD"],q:280},{id:"mal",name:"Mid anterolateral",wall:"Lateral wall",v:["LAD","LCx"],q:340},{id:"mil",name:"Mid inferolateral",wall:"Lateral wall",v:["RCA","LCx"],q:40},{id:"mi",name:"Mid inferior",wall:"Inferior wall",v:["RCA"],q:100},{id:"mis",name:"Mid inferoseptal",wall:"Septum",v:["RCA","LAD"],q:160},{id:"mas",name:"Mid anteroseptal",wall:"Septum",v:["LAD"],q:220}]];
+ {id:"ma",name:"Mid anterior",wall:"Anterior wall",v:["LAD"],q:280},{id:"mal",name:"Mid anterolateral",wall:"Anterolateral wall",v:["LAD","LCx"],q:340},{id:"mil",name:"Mid inferolateral",wall:"Inferolateral wall",v:["RCA","LCx"],q:40},{id:"mi",name:"Mid inferior",wall:"Inferior wall",v:["RCA"],q:100},{id:"mis",name:"Mid inferoseptal",wall:"Septum",v:["RCA","LAD"],q:160},{id:"mas",name:"Mid anteroseptal",wall:"Septum",v:["LAD"],q:220}]];
 /* v: vessels accepted for the whole pattern. mid and half: center and half width in degrees (PSAX). */
 const PAT=[{name:"Uniform contraction"},
  {view:0,name:"Apical akinesis",segs:["aps","apx","apl"],v:["LAD"],why:"The apex stays nearly still while the base contracts. The LAD typically supplies the apex."},
@@ -730,8 +732,11 @@ all("[data-open]").forEach(b=>b.onclick=()=>{
 });
 $("close").onclick=()=>$("modal").close();$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").close()};
 all("a").forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"});
+let drawn=0,seen=0;
+/* Frame rate for the About page, to help explain slow playback. */
+setInterval(()=>{const n=drawn-seen;seen=drawn;if(document.querySelector("dialog[open]"))$("rate").textContent=`${useGpu?"Drawn by the graphics chip (WebGL)":"Drawn by JavaScript, because WebGL is not available"}. ${n?`${n} frames per second.`:"The loop is paused."}`},1000);
 function tick(now){
- if(playing&&!document.hidden&&!over()&&!setting()&&now-last>=(useGpu?15:31)){t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
+ if(playing&&!document.hidden&&!over()&&!setting()&&now-last>=(useGpu?15:31)){drawn++;t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
  requestAnimationFrame(tick);
 }
 refresh();$("nojs").hidden=true;$("app").hidden=false;requestAnimationFrame(tick);
