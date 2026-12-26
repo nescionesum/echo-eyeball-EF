@@ -53,7 +53,7 @@ figcaption{padding-top:8px;text-align:center;font-weight:600}figcaption b{font-w
 .two #cap2{color:var(--soft)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft);min-height:22px}
 .legend span:before{content:"";display:inline-block;width:16px;border-top:2px solid var(--now);margin-right:7px;vertical-align:middle}
-.legend .l-ed:before{border-top:2px dashed var(--ed)}.legend .l-bad:before{border-top:4px solid var(--bad)}
+.legend .l-v:before{border-top:6px solid var(--c)}.legend .l-ed:before{border-top:2px dashed var(--ed)}.legend .l-bad:before{border-top:4px solid var(--bad)}
 .trace{margin-top:14px}
 .trace-head{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft)}
 .trace-head b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
@@ -111,6 +111,13 @@ select{display:block;width:100%;min-height:46px;margin-top:8px;border:1px solid 
 .chart{width:100%;height:auto;display:block;margin:6px 0 14px}
 .chart text{fill:var(--soft);font-size:11px;font-family:inherit}
 .missed{display:grid;gap:8px;margin:12px 0 18px}.missed li{padding-left:14px;border-left:3px solid var(--bad)}
+#topics{display:grid;gap:8px;margin:14px 0 8px}#topics button{justify-content:flex-start;text-align:left;min-height:68px;padding:12px 16px;gap:14px}#topics b{display:block;font-size:17px}#topics small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+#topics i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--edge)}#topics [aria-pressed=true] i{border:6px solid var(--text)}
+.reader{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin:12px 0 18px;padding-right:0;font-weight:600;position:relative}
+.setup #level{top:auto;position:absolute}.asks{font-weight:600;margin-bottom:8px}.asks+select{margin-top:0}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.duo .go{min-height:52px;font-size:15px}.duo button{line-height:1.2}
+.answers.four.vessels button{font-size:16px;min-height:50px;padding:6px 12px;justify-content:center;align-items:center;text-align:center}#what .asks,#where .asks{margin-top:0}.tap{cursor:crosshair}
+.compare{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:10px 0 12px}.compare dt{color:var(--soft)}.compare dd{margin:0;font-weight:600}.compare .yes{color:var(--now)}.compare .no{color:var(--bad)}
+.sub{margin-top:26px;font-size:18px}
 .pair{display:grid;gap:8px;margin-top:18px}
 footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin-top:32px;padding:14px 0 26px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
 footer .plain{padding:8px 0;margin-right:18px}
@@ -129,7 +136,7 @@ dialog::backdrop{background:#030406d9}
  #stage{max-width:640px;width:100%;margin:auto}aside{max-width:640px;width:100%;margin:auto;padding-top:20px}
  canvas{max-height:46vh}
 }
-@media(max-height:690px){#guess.asking{position:static!important}}
+@media(max-height:690px){#guess.asking,#wall.asking{position:static!important}}
 @media(max-width:359px){#level .off{display:none}}
 @media(max-width:480px){
  .transport{gap:6px}.transport button{font-size:14px;padding-inline:4px;gap:5px}.transport .ph svg{display:none}
@@ -138,8 +145,8 @@ dialog::backdrop{background:#030406d9}
  #screens:not(.two){margin:0 -16px}.dots{margin:8px 0 10px}
  .quiz .ends{display:none}#qtitle{margin-top:-8px}.asking #level{margin-top:-8px}
  .asking .trace-box,.asking .trace-box input::-webkit-slider-runnable-track,.asking .trace-box input::-webkit-slider-thumb{height:36px}
- .asking canvas{max-height:max(150px,calc(100svh - 546px))}.asking:has(#er:checked) canvas{max-height:max(150px,calc(100svh - 506px))}.quiz .dots{margin:2px 0 8px}.quiz .big input{font-size:60px}.quiz .big{margin-top:-6px}
- #guess.asking{position:sticky;bottom:0;background:var(--bg);padding:6px 0 10px}#guess.asking .result{margin:0}
+ .asking canvas{max-height:max(150px,calc(100svh - 546px))}.asking.ranged canvas{max-height:max(150px,calc(100svh - 506px))}.asking.walls canvas{max-height:max(150px,calc(100svh - 548px))}.quiz .dots{margin:2px 0 8px}.quiz .big input{font-size:60px}.quiz .big{margin-top:-6px}
+ #guess.asking,#wall.asking{position:sticky;bottom:0;background:var(--bg);padding:6px 0 10px}#guess.asking .result,#wall.asking .result{margin:0}
  .quiz.asking #legend{display:none}
 }
 @media(min-width:901px) and (min-height:640px){#stage{position:sticky;top:0;align-self:start}}
@@ -157,24 +164,31 @@ dialog::backdrop{background:#030406d9}
 <div id="app" hidden>
 <header>
  <h1 class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 4 4 32Q20 41 36 32Z"/><path d="M20 14C13 20 14 28 17 32M20 14C27 20 26 28 23 32" stroke-width="2.4"/></svg>Eyeball EF Lab</h1>
- <nav class="tabs" aria-label="Mode"><button data-mode="explore">Explore</button><button data-mode="guess">Guess the EF</button><button data-mode="wall">Wall motion</button></nav>
+ <nav class="tabs" aria-label="Mode"><button data-mode="explore">Explore</button><button data-mode="quiz">Quiz</button></nav>
  <button class="plain" data-open="guide">Guide</button>
 </header>
 <main id="stage" aria-label="Echo viewer">
  <div class="stagebar"><div class="seg" role="group" aria-label="View"><button data-view="0" aria-label="Apical four-chamber, A4C">A4C</button><button data-view="1" aria-label="Parasternal short axis, PSAX">PSAX</button></div><span class="simtag">Simulated loop</span></div>
  <div id="screens">
   <figure><canvas id="scan" role="img"></canvas><figcaption id="cap1" hidden></figcaption></figure>
-  <figure id="second" hidden><canvas id="scan2" role="img"></canvas><figcaption id="cap2"></figcaption></figure>
+  <figure id="pairfig" hidden><canvas id="scan2" role="img"></canvas><figcaption id="cap2"></figcaption></figure>
  </div>
  <div class="trace">
   <div class="trace-head"><span>LV volume over one beat</span><b id="esv"></b></div>
   <div class="trace-box"><svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path id="area" fill="#62f0d614"/><path id="curve" fill="none" stroke="#62f0d6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Scrub through the beat"></div>
  </div>
  <div class="transport"><button id="play"></button><button id="speed">0.5×</button><button id="ed" class="ph"><i data-i="ed"></i>Diastole</button><button id="es" class="ph"><i data-i="es"></i>Systole</button></div>
- <div class="legend note" id="legend"><span>Wall now</span><span class="l-ed">End-diastole</span><span class="l-bad" id="lbad">Abnormal wall</span></div>
+ <div class="legend note" id="legend"><span>Wall now</span><span class="l-ed">End-diastole</span><span class="l-bad" id="lbad">Abnormal wall</span><span class="l-v" style="--c:#7cb8ff">LAD</span><span class="l-v" style="--c:#c99bff">RCA</span><span class="l-v" style="--c:#b8e05a">LCx</span></div>
 </main>
 <aside>
  <div id="level"><label class="switch"><span class="off">Cardiologist</span><input id="er" type="checkbox" checked aria-label="ER mode"><span class="on">ER</span></label><button class="plain" id="info" data-open="levels" aria-label="About ER mode and Cardiologist mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11V17M12 7V7.1"/></svg></button></div>
+ <div id="setup" hidden>
+  <h2 id="settitle" tabindex="-1">What do you want to practice?</h2>
+  <div id="topics" role="group" aria-label="What to practice"><button data-topic="ef"><i></i><span><b>Ejection fraction</b><small>Estimate the EF by eye</small></span></button><button data-topic="wall"><i></i><span><b>Wall motion</b><small>Find the abnormal wall, then name the vessel</small></span></button><button data-topic="both"><i></i><span><b>Both</b><small>A mix of EF and wall motion cases</small></span></button></div>
+  <div class="reader" id="reader">Read like</div>
+  <p class="small soft" id="readerhint" style="margin:-8px 0 18px"></p>
+  <button class="go" id="begin">Start 10 cases</button>
+ </div>
  <section id="quizhead" hidden><h2 id="qtitle" tabindex="-1"></h2><div class="dots" id="dots" aria-hidden="true"></div></section>
  <section id="value" style="border:0;margin:0;padding:0">
   <h2 id="readout">Model EF</h2>
@@ -187,11 +201,12 @@ dialog::backdrop{background:#030406d9}
   <div class="presets" id="exact"><button data-ef="60">Normal<small>60%</small></button><button data-ef="45">Mild<small>45%</small></button><button data-ef="35">Moderate<small>35%</small></button><button data-ef="20">Severe<small>20%</small></button></div>
   <div class="presets" id="byrange" hidden></div>
   <section style="margin-top:26px;padding-top:22px;border-top:1px solid var(--line)">
-   <label class="field">Wall motion<select id="pattern"><option value="0">Uniform contraction</option><optgroup label="A4C"><option value="1">Apical akinesis</option><option value="2">Apical dyskinesis</option></optgroup><optgroup label="PSAX"><option value="3">Septal hypokinesis</option><option value="4">Lateral hypokinesis</option></optgroup></select></label>
+   <label class="field">Wall motion<select id="pattern"></select></label>
    <p class="small soft note" id="hint"></p>
   </section>
   <section>
    <label class="switch">Wall outline<input id="guideOn" type="checkbox" checked></label>
+   <label class="switch">Coronary territories<input id="terr" type="checkbox"></label>
    <label class="switch">Zoom on the LV<input id="zoom" type="checkbox"></label>
    <label class="switch">Compare side by side<input id="compare" type="checkbox"></label>
    <label class="field" id="refbox" hidden>Compare with<select id="ref"><option value="60">Normal, 60%</option><option value="45">Mild, 45%</option><option value="35">Moderate, 35%</option><option value="20">Severe, 20%</option></select></label>
@@ -203,7 +218,8 @@ dialog::backdrop{background:#030406d9}
   <button id="submit" class="go">Submit</button><button id="gnext" class="go"></button>
  </div>
  <div id="wall" hidden>
-  <div class="answers" id="answers"></div>
+  <div id="where"><p class="asks">Tap the abnormal wall on the echo</p><select id="zone" aria-label="Abnormal wall, from a list"></select><div class="duo"><button id="none">No regional abnormality</button><button class="go" id="confirm"></button></div></div>
+  <div id="what"><p class="asks" id="whatq"></p><div class="answers four vessels" id="second" role="group" aria-labelledby="whatq"></div><button class="plain" id="back" style="padding-left:0">Change the wall</button></div>
   <div class="result" id="wresult" role="status"></div>
   <button id="wnext" class="go"></button>
  </div>
@@ -214,10 +230,13 @@ dialog::backdrop{background:#030406d9}
 <dialog id="modal" aria-labelledby="title"><div class="dhead"><h2 id="title" tabindex="-1"></h2><button class="plain" id="close" aria-label="Close">Close</button></div>
 <div class="dbody" data-page="guide" hidden>
  <h3>Practice modes</h3>
- <p><b>Explore:</b> set an EF, change the wall motion, and compare two loops in step. <b>Guess the EF:</b> ten loops, one estimate each. The yellow switch sets <b>ER</b> (four ranges) or <b>Cardiologist</b> (an exact number). <b>Wall motion:</b> ten loops, normal or abnormal. Drag along the volume curve to scrub through the beat.</p>
- <h3>What to look at</h3>
+ <p><b>Explore:</b> set an EF, change the wall motion, and compare two loops in step. <b>Quiz:</b> ten cases on EF, wall motion or both. The yellow switch sets <b>ER</b> (ranges and broad walls) or <b>Cardiologist</b> (an exact number and named segments). Drag along the volume curve to scrub through the beat.</p>
+  <h3>What to look at</h3>
  <p><b>A4C:</b> compare the inward motion of the septum and lateral wall. Watch the mitral annulus move toward the apex.</p>
  <p><b>PSAX:</b> the round cavity should shrink evenly around the papillary muscles. The crescent-shaped RV borders the septum.</p>
+ <h3>Walls and vessels</h3>
+ <p>Typical supply at the mid LV: LAD for the anterior and anteroseptal walls, RCA for the inferior wall. The inferoseptal (RCA or LAD), inferolateral (RCA or LCx) and anterolateral (LAD or LCx) segments vary. The apex is typically LAD. The quiz accepts every typical vessel for the pattern shown. <a href="https://www.asecho.org/wp-content/uploads/2025/04/2015_ChamberQuantificationREV.pdf#page=13">ASE/EACVI, Figure 5</a></p>
+ <p>Supply differs between patients. A wall motion abnormality can also be old, or have no coronary cause, as in takotsubo, myocarditis, bundle branch block or pacing. A normal-looking wall does not exclude ischemia.</p>
  <h3>Definition</h3>
  <p class="formula">LVEF = (EDV − ESV) / EDV × 100%</p>
  <p>EF is a change in volume, so a cavity that narrows by a third has lost well over a third of its volume.</p>
@@ -231,7 +250,7 @@ dialog::backdrop{background:#030406d9}
  <p>You estimate one EF, such as 45%. The score counts estimates within 5 and 10 points.</p>
  <p>A number read by eye is less exact than it looks. In one study of 35 readers, the same reader's repeat estimates of the same loop differed with a standard deviation of 7.6 points. <a href="https://doi.org/10.1007/s10554-015-0659-1">Cole, 2015</a></p>
  <h3>ER mode: an actionable range</h3>
- <p>You choose one of four ranges. The question is which group of causes to think about first, not whether the EF is 40 or 45%.</p>
+ <p>You choose one of four ranges. The question is which group of causes to think about first, not whether the EF is 40 or 45%. For wall motion, you name a broad wall such as inferior or septum. Cardiologist mode asks for a segment such as mid inferoseptal.</p>
  <div class="ranges">
   <div><b>&lt;30%</b><span><strong>Severely reduced</strong>In a hypotensive patient, a cardiac cause moves up the list.</span></div>
   <div><b>30–49%</b><span><strong>Reduced</strong>Pump function is impaired. It may be new or old, so an earlier echo helps.</span></div>
@@ -261,7 +280,7 @@ dialog::backdrop{background:#030406d9}
 </div>
 <div class="dbody" data-page="sources" hidden>
  <h3>The model</h3>
- <p>Every loop is drawn by this page. No patient images are used. The EF is calculated from the drawn A4C outline by the single-plane method of disks. PSAX uses the same contraction setting.</p>
+ <p>Every loop is drawn by this page. No patient images are used. The EF is calculated from the drawn A4C outline by the single-plane method of disks. PSAX uses the same contraction setting. Wall motion patterns are drawn by hand, each in one view only. Real abnormalities are often subtler and need several views.</p>
  <p>The quizzes vary size, tilt, brightness and heart rate. All loops still share one basic anatomy, and the model has not been clinically validated. The ±5 and ±10 point limits and the ER mode ranges are teaching choices.</p>
  <h3>Privacy</h3>
  <p>The page has no tracking and loads nothing from the internet. Results disappear when you close it.</p>
@@ -276,14 +295,46 @@ dialog::backdrop{background:#030406d9}
 const W=520,H=380,P=Math.PI,{sin,cos,abs,min,max,sqrt,exp,round}=Math,ES=.38,BG="#07090c";
 const STILL={sx:1,sy:1,rot:0,gain:1,bpm:62};
 const beat=t=>t<ES?.5-.5*cos(P*t/ES):t<.73?.59+.41*cos(P*(t-ES)/.35):.09+.09*cos(P*(t-.73)/.27);
-/* Patterns: 0 uniform, 1 apical akinesis, 2 apical dyskinesis, 3 septal and 4 lateral hypokinesis. */
+/* Segments with their typical supply: ASE/EACVI 2015, Figure 5. A4C: side and point range from the apex. PSAX: start angle, each 60 degrees wide. */
+const SEGS=[[
+ {id:"bis",name:"Basal inferoseptal",wall:"Septum",v:["RCA"],side:0,from:39,to:48},{id:"mis",name:"Mid inferoseptal",wall:"Septum",v:["RCA","LAD"],side:0,from:28,to:39},{id:"aps",name:"Apical septal",wall:"Apex",v:["LAD"],side:0,from:9,to:28},
+ {id:"apx",name:"Apex",wall:"Apex",v:["LAD"]},{id:"apl",name:"Apical lateral",wall:"Apex",v:["LAD","LCx"],side:1,from:9,to:28},{id:"mal",name:"Mid anterolateral",wall:"Lateral wall",v:["LAD","LCx"],side:1,from:28,to:39},{id:"bal",name:"Basal anterolateral",wall:"Lateral wall",v:["LAD","LCx"],side:1,from:39,to:48}],[
+ {id:"ma",name:"Mid anterior",wall:"Anterior wall",v:["LAD"],q:280},{id:"mal",name:"Mid anterolateral",wall:"Lateral wall",v:["LAD","LCx"],q:340},{id:"mil",name:"Mid inferolateral",wall:"Lateral wall",v:["RCA","LCx"],q:40},{id:"mi",name:"Mid inferior",wall:"Inferior wall",v:["RCA"],q:100},{id:"mis",name:"Mid inferoseptal",wall:"Septum",v:["RCA","LAD"],q:160},{id:"mas",name:"Mid anteroseptal",wall:"Septum",v:["LAD"],q:220}]];
+/* v: vessels accepted for the whole pattern. mid and half: center and half width in degrees (PSAX). */
+const PAT=[{name:"Uniform contraction"},
+ {view:0,name:"Apical akinesis",segs:["aps","apx","apl"],v:["LAD"],why:"The apex stays nearly still while the base contracts. The LAD typically supplies the apex."},
+ {view:0,name:"Apical dyskinesis",segs:["aps","apx","apl"],v:["LAD"],why:"The apex bulges outward in systole while the base contracts. The LAD typically supplies the apex."},
+ {view:0,name:"Lateral akinesis",segs:["mal","bal"],v:["LAD","LCx"],why:"The lateral wall barely moves while the septum contracts. The LCx or a diagonal branch of the LAD can supply it, so both answers count."},
+ {view:0,name:"Apical ballooning",segs:["mis","aps","apx","apl","mal"],v:["multi"],why:"The apex and both mid walls fail to contract while the base contracts strongly. That crosses more than one territory and fits takotsubo. Echo alone does not exclude LAD occlusion."},
+ {view:1,name:"Anterior and anteroseptal akinesis",segs:["ma","mas"],v:["LAD"],mid:280,half:60,why:"The front of the ring barely moves. The LAD typically supplies the anterior and anteroseptal walls."},
+ {view:1,name:"Inferior and inferoseptal akinesis",segs:["mi","mis"],v:["RCA"],mid:160,half:60,why:"The bottom of the ring next to the RV barely moves. The RCA typically supplies the inferior wall."},
+ {view:1,name:"Lateral akinesis",segs:["mal","mil"],v:["LCx"],mid:40,half:60,why:"The wall opposite the septum barely moves. The LCx is the one vessel that typically reaches both lateral segments."},
+ {view:1,name:"Inferolateral akinesis",segs:["mil"],v:["RCA","LCx"],mid:70,half:30,why:"Only the lower lateral wall barely moves. The RCA or the LCx can supply it, so both answers count."}];
+const VESSEL={LAD:"#7cb8ff",RCA:"#c99bff",LCx:"#b8e05a"},VNAME={LAD:"LAD",RCA:"RCA",LCx:"LCx",multi:"More than one territory",normal:"Normal",low:"Globally reduced"};
+/* How much of the normal motion a point keeps: t runs from apex (0) to annulus (1). */
+function keep(pattern,k,t){
+ const up=(a,b)=>min(1,max(0,(t-a)/(b-a)));
+ if(pattern===1)return up(.2,.585);if(pattern===2)return -.5+1.5*up(.2,.585);
+ if(pattern===3)return k<0?1:1-.88*up(.18,.42);if(pattern===4)return -.25+1.45*up(.5,.85);
+ return 1;
+}
 function walls(a,pattern){
- const b=a*.41,ap=pattern===1?0:pattern===2?-.5:null;
+ const b=a*.41,tip=pattern===1?0:pattern===2?-.5:pattern===4?-.25:1;
  const side=k=>Array.from({length:49},(_,i)=>{
-  const u=i/48,t=u*u,r=ap===null?1:ap+(1-ap)*min(1,max(0,(t-.2)*2.6));
-  return [279+23*t+k*(65*sqrt(sin(t*1.68))*(1-.22*t**5))*(1-a*r),57+(180+5*k)*t*(1-b*r)+a*(ap??1)*12*(1-t)];
+  const u=i/48,t=u*u,r=keep(pattern,k,t);
+  return [279+23*t+k*(65*sqrt(sin(t*1.68))*(1-.22*t**5))*(1-a*r),57+(180+5*k)*t*(1-b*r)+a*tip*12*(1-t)];
  });
  return [side(-1),side(1)];
+}
+/* Loss of motion around the PSAX ring, by angle in degrees. */
+function loss(pattern,deg){const p=PAT[pattern];if(p.half===undefined)return 0;const d=abs(((deg-p.mid)%360+540)%360-180);return .9*min(1,max(0,(p.half+12-d)/24))}
+const ringAt=(a,s,pattern)=>(q,pad=0)=>{const k=1-loss(pattern,q*180/P),r=76*(1-a*k)+pad*(1+.86*a*k)+1.8*sin(5*q+s)+1.7*cos(7*q)+1.3*sin(q*12);return [268+cos(q)*r,202+sin(q)*r*.98]};
+/* One segment of the wall, moved outward by pad. */
+function segment(spec,s,seg,pad){
+ const a=s*motion(spec.ef);
+ if(spec.view){const at=ringAt(a,s,spec.pattern);return Array.from({length:25},(_,i)=>at((seg.q+1.5+i*57/24)*P/180,pad))}
+ const w=walls(a,spec.pattern),pts=seg.id==="apx"?[...w[0].slice(0,10)].reverse().concat(w[1].slice(1,10)):w[seg.side].slice(seg.from,seg.to+1);
+ return pts.map(([x,y],i)=>{const p=pts[max(0,i-1)],n=pts[min(pts.length-1,i+1)],L=Math.hypot(n[0]-p[0],n[1]-p[1])||1;let nx=(n[1]-p[1])/L,ny=-(n[0]-p[0])/L;if(nx*(x-288)+ny*(y-150)<0){nx=-nx;ny=-ny}return [x+nx*pad,y+ny*pad]});
 }
 /* Single-plane method of disks. */
 function volume([l,r]){
@@ -303,7 +354,7 @@ function motion(ef){
  return solved[ef];
 }
 /* EF of the drawn outline. Short-axis patterns have no outline volume. */
-const outlineEF=s=>s.pattern>2?null:100*(1-left(motion(s.ef),s.pattern));
+const outlineEF=s=>PAT[s.pattern].view===1?null:100*(1-left(motion(s.ef),s.pattern));
 
 /* ---------- Drawing ---------- */
 const buf=document.createElement("canvas");buf.width=W;buf.height=H;
@@ -317,6 +368,7 @@ for(let i=0;i<grid.length;i++){
  const x=i%W-260,y=(i/W|0)+6,r=Math.hypot(x,y);
  if(r<378&&r>25&&abs(x)<y*.94){points.push(i);const a=Math.atan2(x,y);grid[i]=(.92+.13*cos(13*a)+.1*sin(39*a)+.04*sin(215*a))*min(1,(378-r)*.13,(y*.94-abs(x))*.18,(r-25)*.3)}
 }
+const angle=Uint16Array.from(grid,(_,i)=>round(Math.atan2((i/W|0)-202,i%W-268)*180/P)+180);
 const grey=v=>`rgb(${v},${v},${v})`;
 function ink(d,w,v,fill=0){const p=typeof d==="string"?new Path2D(d):d;if(fill){g.fillStyle=grey(fill);g.fill(p)}if(w){g.lineWidth=w;g.strokeStyle=grey(v);g.stroke(p)}}
 const line=a=>{const p=new Path2D();a.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));return p};
@@ -331,10 +383,10 @@ function anatomy(s,o,spec,paint){
   ink("M52 68 Q265 -18 496 72",55,91);ink("M165 54 Q245 34 370 52",5,161);ink("M0 272 Q230 413 516 270",9,98);
   g.save();place(g,spec);
  }
- let lv,bad=null;
+ let lv;
  if(!view){
   const [l,r]=walls(a,pattern),[x,y]=l[48],[u,v]=r[48],[m,n]=r[32];
-  lv=line([...l].reverse().concat(r));if(pattern)bad=line(l.slice(0,28).reverse().concat(r.slice(0,28)));
+  lv=line([...l].reverse().concat(r));
   if(paint){
    const z=y-14,h=141+20*s;
    ink(`M252 89Q193 98 155 155Q${h-12} 184 ${h} ${z}C92 242 77 320 165 327Q228 334 242 298L${x-8} ${z}Q251 135 252 89`,17,88,15);
@@ -346,28 +398,25 @@ function anatomy(s,o,spec,paint){
    oval(m-5,n+14,12,24,-.29,105);ink(`M${m-7} ${n+12}L${u-22} ${v-15} M${m-8} ${n+20}L${u-26} ${v-9}`,2,112);
   }
  }else{
-  const weak=pattern===3?-1:pattern===4?1:0,w=q=>max(0,weak*(cos(q)*.8+sin(q)*.6));
-  const at=(q,pad=0)=>{const k=1-w(q)*.7,r=76*(1-a*k)+pad*(1+.86*a*k)+1.8*sin(5*q+s)+1.7*cos(7*q)+1.3*sin(q*12);return [268+cos(q)*r,202+sin(q)*r*.98]};
-  const ring=pad=>line(Array.from({length:101},(_,i)=>at(i*P/50,pad)));
+  const at=ringAt(a,s,pattern),ring=pad=>line(Array.from({length:101},(_,i)=>at(i*P/50,pad)));
   lv=ring(0);
-  if(weak){const c=Math.atan2(.6*weak,.8*weak);bad=line(Array.from({length:41},(_,i)=>at(c-.9+i*.045)))}
   if(paint){
    ink(`M149 215Q97 154 172 87Q231 ${32+15*s} 322 ${89+8*s}L265 170L181 234Z`,17,105,8);ink("M121 274 Q234 400 394 274",12,161);
    ink(ring(26),6,136,102);ink(ring(17),10,76);ink(lv,5,142,14);
-   for(const q of [.77,2.19]){const r=60*(1-a);oval(268+r*cos(q),202+r*sin(q),17+a*4,12+a*4,q,142)}
+   for(const q of [.77,2.19]){const r=60*(1-a*(1-loss(pattern,q*180/P)));oval(268+r*cos(q),202+r*sin(q),17+a*4,12+a*4,q,142)}
   }
  }
  if(paint)g.restore();
- return {lv,bad};
+ return lv;
 }
-function echo(canvas,spec,t,{guide,zoom,square}){
+function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
  const s=beat(t),o=t<.42?0:min(1,exp(-(((t-.55)/.10)**2))+.66*exp(-(((t-.89)/.08)**2)));
- const {view,pattern,vary}=spec,{lv,bad}=anatomy(s,o,spec,true),src=g.getImageData(0,0,W,H).data,d=out.data,cx=view?268:293,cy=view?202:67,low=pattern===1?0:-.4;
+ const {view,pattern,vary}=spec,lv=anatomy(s,o,spec,true),src=g.getImageData(0,0,W,H).data,d=out.data,cx=view?268:293,cy=view?202:67,low=pattern===1?0:-.4,span=pattern===4?110:60,still=view&&pattern?Array.from({length:361},(_,d)=>1-loss(pattern,d-180)):null;
  for(const i of points){
   const row=i/W|0,col=i%W,x=col-cx,y=row-cy;
   let u=s*spec.ef*.0043*min(1,max(0,(245-abs(x))/100),max(0,(367-row)/100));
-  if(!view&&pattern)u*=min(1,max(low,(y-32)/60));
-  if(view)u*=min(1,max(0,(205-abs(y))/95));
+  if(!view&&pattern===3){if(x>0)u*=.3}else if(!view&&pattern)u*=min(1,max(low,(y-span*.53)/span));
+  if(view)u*=min(1,max(0,(205-abs(y))/95))*(still?still[angle[i]]:1);
   let j=i+round(x*u+2*warp[i])+W*round(y*u*(view?1:.48));if(j<0||j>=grid.length||abs(j%W-col)>100)j=i;
   let a=i+round(warp[j]*7+3*mid[j])+W*round(cloud[j]*4.2+2*mid[j]);if(a<W+4||a>grid.length-W-5||abs(a%W-col)>50)a=i;
   const k=a*4,b=(src[k]*2+src[k-4]+src[k+4]+src[k-W*4]+src[k+W*4]+src[k-12]+src[k+12])/8;
@@ -380,10 +429,14 @@ function echo(canvas,spec,t,{guide,zoom,square}){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=BG;ctx.fillRect(0,0,w,H*2);ctx.scale(2,2);
  if(square||zoom){ctx.translate(w/4,H/2);ctx.scale(1.49,1.49);ctx.translate(...(view?[-268,-202]:[-298,-150]))}
  ctx.filter="blur(1.1px)";ctx.drawImage(buf,0,0);ctx.filter="none";
+ if(!guide&&!pick&&!terr)return;
+ place(ctx,spec);ctx.lineCap="round";ctx.lineJoin="round";
+ const seg=(x,pad,at=s)=>line(segment(spec,at,x,pad)),wide=view?13:11;
+ if(terr){ctx.lineCap="butt";ctx.lineWidth=9;ctx.globalAlpha=.8;for(const x of SEGS[view]){const p=seg(x,wide);ctx.strokeStyle=VESSEL[x.v[0]];ctx.stroke(p);if(x.v[1]){ctx.strokeStyle=VESSEL[x.v[1]];ctx.setLineDash([7,7]);ctx.stroke(p);ctx.setLineDash([])}}ctx.globalAlpha=1;ctx.lineCap="round"}
+ if(pick){ctx.lineWidth=17;ctx.strokeStyle="#ffffff8c";const on=SEGS[view].filter(x=>pick.includes(x.id));for(const x of on)ctx.stroke(seg(x,wide))}
  if(guide){
-  place(ctx,spec);ctx.lineCap="round";
-  ctx.lineWidth=1.8;ctx.strokeStyle="#ffc46b";ctx.setLineDash([5,4]);ctx.stroke(anatomy(0,0,spec,false).lv);ctx.setLineDash([]);
-  if(bad){ctx.strokeStyle="#ff8d7c";ctx.lineWidth=8;ctx.stroke(bad)}
+  ctx.lineWidth=1.8;ctx.strokeStyle="#ffc46b";ctx.setLineDash([5,4]);ctx.stroke(anatomy(0,0,spec,false));ctx.setLineDash([]);
+  if(pattern&&PAT[pattern].view===view){ctx.strokeStyle="#ff8d7c";ctx.lineWidth=8;for(const x of SEGS[view])if(PAT[pattern].segs.includes(x.id))ctx.stroke(seg(x,0))}
   ctx.strokeStyle="#62f0d6";ctx.lineWidth=2;ctx.stroke(lv);
  }
 }
@@ -393,45 +446,50 @@ const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
 const ICON={ed:"M4 10V4H10M14 20H20V14M4 4L10 10M20 20L14 14",es:"M10 4V10H4M20 14H14V20M4 4L10 10M20 20L14 14",play:"M6 4L20 12 6 20Z",pause:"M8 5V19M16 5V19"};
 const icon=n=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[n]}"/></svg>`;
 all("[data-i]").forEach(i=>i.outerHTML=icon(i.dataset.i));
-const ROUND=10,HINT=[
- "In A4C, compare the inward motion of both walls and the annulus moving toward the apex. In PSAX, watch the cavity shrink around the papillary muscles.",
- "The apex stays nearly still while the base contracts.","The apex bulges outward in systole while the base contracts.",
- "The wall next to the crescent-shaped RV moves less than the lateral wall.","The wall opposite the RV moves less than the septum."];
-const KIND={normal:"Normal",global:"Global hypokinesis",1:"Apical akinesis",2:"Apical dyskinesis",3:"Septal hypokinesis",4:"Lateral hypokinesis"};
-const WHY={normal:"Every wall moves inward well and evenly.",global:"Every wall moves poorly, with no single region standing out.",1:HINT[1],2:HINT[2],3:HINT[3],4:HINT[4]};
-const OPTIONS=[["normal","global",1,2],["normal","global",3,4]];
+const ROUND=10,HINT="In A4C, compare the inward motion of both walls and the annulus moving toward the apex. In PSAX, watch the cavity shrink around the papillary muscles.";
 /* ER mode. Quiz cases are drawn from `from` to `to`, away from the cutoffs. `mid` stands for a chosen range in the comparison. */
 const BANDS=[{label:"<30%",name:"Severely reduced",lo:15,hi:30,from:15,to:27,mid:22},{label:"30–49%",name:"Reduced",lo:30,hi:50,from:33,to:47,mid:40},{label:"50–64%",name:"Normal",lo:50,hi:65,from:53,to:62,mid:58},{label:"65%+",name:"Hyperdynamic",lo:65,hi:80,from:68,to:80,mid:74}];
 const bandOf=e=>e<30?0:e<50?1:e<65?2:3,safe=t=>t.replace("<","&lt;");
-let er=true;
+let er=true,topic="both";
 let mode="explore",view=0,ef=60,pattern=0,guess=50,playing=!matchMedia("(prefers-reduced-motion: reduce)").matches,slow=false,t=0,last=0;
-let game=null; /* {cases, at, done:[answers], open} */
+let game=null; /* {er, topic, at, cases, done, pick, step}. In wall cases, pick is "none" or an index into zones(). */
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const between=(a,b)=>a+Math.random()*(b-a);
 const vary=()=>({sx:between(.9,1.06),sy:between(.92,1.04),rot:between(-.07,.07),gain:between(.75,1.12),bpm:round(between(56,104))});
 const current=()=>game?game.cases[min(game.at,ROUND-1)]:{ef,pattern,vary:STILL};
-const answered=()=>!!game&&game.done.length>game.at,over=()=>!!game&&game.at>=ROUND;
-function start(m){
- mode=m;game=null;t=playing?0:ES;
- if(m==="guess"&&er)game={er,at:0,done:[],cases:shuffle([0,1,2,3,0,1,2,3,...shuffle([0,1,2,3]).slice(0,ROUND-8)]).map(b=>({ef:round(between(BANDS[b].from-.49,BANDS[b].to+.49)),pattern:0,vary:vary()}))};
- else if(m==="guess")game={at:0,done:[],cases:shuffle(Array.from({length:14},(_,i)=>15+5*i)).slice(0,ROUND).map(ef=>({ef,pattern:0,vary:vary()}))};
- if(m==="wall"){
-  const deck=[0,1].flatMap(v=>OPTIONS[v].map(k=>[v,k]));
-  game={at:0,done:[],cases:shuffle([...deck,...shuffle([...deck]).slice(0,ROUND-deck.length)]).map(([v,k])=>({view:v,kind:k,pattern:+k||0,ef:round(k==="global"?between(20,34):between(57,65)),vary:vary()}))};
- }
- guess=50;if(m==="wall")view=game.cases[0].view;
- refresh();
+const answered=()=>!!game&&game.done.length>game.at,over=()=>!!game&&game.at>=ROUND,setting=()=>mode==="quiz"&&!game;
+/* What can be tapped: broad walls in ER mode, single segments in Cardiologist mode. */
+const zones=(v,broad)=>broad?[...new Set(SEGS[v].map(x=>x.wall))].map(w=>({name:w,ids:SEGS[v].filter(x=>x.wall===w).map(x=>x.id)})):SEGS[v].map(x=>({name:x.name,ids:[x.id]}));
+function efCases(n){
+ const make=ef=>({type:"ef",ef,pattern:0,vary:vary()});
+ if(!er)return shuffle(Array.from({length:14},(_,i)=>15+5*i)).slice(0,n).map(make);
+ const deck=[];while(deck.length<n)deck.push(...shuffle([0,1,2,3]));
+ return shuffle(deck.slice(0,n)).map(b=>make(round(between(BANDS[b].from-.49,BANDS[b].to+.49))));
 }
-function next(){game.at++;guess=50;t=playing?0:ES;if(!over()&&mode==="wall")view=current().view;refresh();$(over()?"sumtitle":"qtitle").focus({preventScroll:!over()});if(innerWidth<=900)scrollTo({top:0})}
+function wallCases(n){
+ const plain=shuffle(["normal","low"]);if(Math.random()<.5)plain.push(shuffle(["normal","low"])[0]);if(n<ROUND)plain.shift();
+ const calm=plain.map(f=>({view:Math.random()*2|0,pattern:0,func:f})),odd=shuffle(PAT.map((_,i)=>i).slice(1)).slice(0,n-calm.length).map(i=>({view:PAT[i].view,pattern:i}));
+ return shuffle([...calm,...odd]).map(c=>({type:"wall",...c,ef:round(c.func==="low"?between(20,33):between(57,65)),vary:vary()}));
+}
+function open(m){mode=m;game=null;t=playing?0:ES;refresh()}
+function start(){
+ mode="quiz";t=playing?0:ES;
+ game={er,topic,at:0,done:[],pick:null,step:0,cases:topic==="ef"?efCases(ROUND):topic==="wall"?wallCases(ROUND):shuffle([...efCases(ROUND/2),...wallCases(ROUND/2)])};
+ deal();
+}
+function deal(){guess=50;game.pick=null;game.step=0;if(!over())view=current().view??0;refresh()}
+function next(){game.at++;t=playing?0:ES;deal();$(over()?"sumtitle":"qtitle").focus({preventScroll:!over()});if(innerWidth<=900)scrollTo({top:0})}
 
 /* ---------- Screen ---------- */
 const mine=()=>game.er?BANDS[game.done[game.at]].mid:game.done[game.at]; /* The answer as an EF that can be drawn. */
 const hit=()=>game.er?bandOf(current().ef)===game.done[game.at]:current().ef===game.done[game.at];
-const showEF=()=>!game||mode==="guess"&&answered();
+const asksEF=()=>!!game&&current().type==="ef",asksWall=()=>!!game&&current().type==="wall";
+const showEF=()=>!game||asksEF()&&answered();
 const guideOn=()=>!game?$("guideOn").checked:answered();
-const pairing=()=>!game?$("compare").checked:mode==="guess"&&answered()&&!over()&&!hit();
+const pairing=()=>!game?$("compare").checked:asksEF()&&answered()&&!over()&&!hit();
 function frame(){
- const c=current(),two=pairing(),o={guide:guideOn()&&!over(),zoom:!game&&$("zoom").checked,square:two};
+ if(setting()||over())return;
+ const c=current(),two=pairing(),o={guide:guideOn()&&!over(),zoom:!game&&$("zoom").checked,square:two,terr:!game?$("terr").checked:asksWall()&&answered()&&!over(),pick:asksWall()&&!answered()&&typeof game.pick==="number"?zones(view,game.er)[game.pick].ids:null};
  echo($("scan"),{...c,view,ef:two&&game?mine():c.ef},t,o);
  if(two)echo($("scan2"),game?{...c,view}:{ef:+$("ref").value,pattern:0,vary:STILL,view},t,o);
  $("seek").value=round(t*1000);
@@ -441,45 +499,60 @@ function trace(){
  const pts=Array.from({length:101},(_,i)=>{const s=beat(i/100);return [i*10,6+94*(open?1-left(m*s,c.pattern):s*.5)]});
  const d="M"+pts.map(p=>p[0]+" "+p[1].toFixed(1)).join("L");
  $("curve").setAttribute("d",d);$("area").setAttribute("d",d+"L1000 100L0 100Z");
- $("esv").textContent=open?`ESV is ${100-round(e)}% of EDV`:!game?"Not calculated for this pattern":answered()&&mode==="wall"?"":"Scale hidden";
+ $("esv").textContent=open?`ESV is ${100-round(e)}% of EDV`:!game?"Not calculated for this pattern":answered()?"":"Scale hidden";
 }
 const press=(el,on)=>el.setAttribute("aria-pressed",String(on));
 const esc=n=>n>0?"+"+n:n<0?"−"+-n:"0";
 function refresh(){
- const c=current(),done=answered(),fin=over(),two=pairing(),n=mode==="guess"?guess:ef;
+ const c=current(),done=answered(),fin=over(),two=pairing(),n=game?guess:ef,set=setting(),full=fin||set,isEF=asksEF(),isWall=asksWall();
  all("[data-mode]").forEach(b=>press(b,b.dataset.mode===mode));
- all("[data-view]").forEach(b=>{press(b,+b.dataset.view===view);b.hidden=mode==="wall"&&!fin&&+b.dataset.view!==view});
- $("stage").hidden=fin;$("app").style.gridTemplateColumns=fin?"minmax(0,1fr)":"";
- document.querySelector("aside").style.cssText=fin?"max-width:520px;width:100%;margin:auto":"";
+ all("[data-view]").forEach(b=>{press(b,+b.dataset.view===view);b.hidden=isWall&&+b.dataset.view!==view});
+ $("stage").hidden=full;$("app").style.gridTemplateColumns=full?"minmax(0,1fr)":"";
+ document.querySelector("aside").style.cssText=full?"max-width:520px;width:100%;margin:auto":"";
+ $("setup").hidden=!set;
+ if(set){all("[data-topic]").forEach(b=>press(b,b.dataset.topic===topic));$("reader").append($("level"));$("readerhint").textContent=er?"Four EF ranges and broad walls.":"An exact EF and named segments."}else document.querySelector("aside").prepend($("level"));
  $("play").innerHTML=playing?icon("pause")+"Pause":icon("play")+"Play";press($("speed"),slow);press($("ed"),!playing&&t===0);press($("es"),!playing&&t===ES);
- $("screens").classList.toggle("two",two);$("second").hidden=$("cap1").hidden=!two;
- if(two){$("cap1").innerHTML=game?.er?`Your range <b>${safe(BANDS[game.done[game.at]].label)}</b>, drawn at ${mine()}%`:game?`Your estimate <b>${mine()}%</b>`:pattern?`Base <b>${ef}%</b>, ${KIND[pattern].toLowerCase()}`:`Selected <b>${ef}%</b>`;$("cap2").innerHTML=game?`Model <b>${c.ef}%</b>`:`Reference <b>${$("ref").value}%</b>`}
+ $("screens").classList.toggle("two",two);$("pairfig").hidden=$("cap1").hidden=!two;
+ if(two){$("cap1").innerHTML=game?.er?`Your range <b>${safe(BANDS[game.done[game.at]].label)}</b>, drawn at ${mine()}%`:game?`Your estimate <b>${mine()}%</b>`:pattern?`Base <b>${ef}%</b>, ${PAT[pattern].name.toLowerCase()}`:`Selected <b>${ef}%</b>`;$("cap2").innerHTML=game?`Model <b>${c.ef}%</b>`:`Reference <b>${$("ref").value}%</b>`}
  const what=["Apical four-chamber","Parasternal short axis"][view];
  $("scan").setAttribute("aria-label",`Simulated loop. ${what}${two?". "+$("cap1").textContent:""}`);$("scan2").setAttribute("aria-label",two?`Simulated loop. ${what}. ${$("cap2").textContent}`:"");
- $("app").classList.toggle("quiz",!!game);$("app").classList.toggle("asking",!!game&&!done&&!fin);$("guess").classList.toggle("asking",!done);
- $("legend").style.visibility=guideOn()?"":"hidden";$("lbad").hidden=!(guideOn()&&c.pattern);
- $("explore").hidden=mode!=="explore";$("quizhead").hidden=!game||fin;$("guess").hidden=mode!=="guess"||fin;$("wall").hidden=mode!=="wall"||fin;$("summary").hidden=!fin;
- $("value").hidden=mode==="wall"||fin||done||!!game?.er;
- $("er").checked=er;$("level").hidden=mode==="wall"||mode==="guess"&&!fin&&game.done.length>0;
- if(!done&&mode!=="wall"){
+ const ask=!!game&&!done&&!fin;
+ $("app").classList.toggle("quiz",!!game);$("app").classList.toggle("asking",ask);$("app").classList.toggle("ranged",isEF&&!!game?.er);$("app").classList.toggle("walls",isWall);$("app").classList.toggle("setup",set);$("guess").classList.toggle("asking",ask);$("wall").classList.toggle("asking",ask);
+ const terr=!game?$("terr").checked:isWall&&done;
+ $("legend").style.visibility=guideOn()||terr?"":"hidden";$("lbad").hidden=!(guideOn()&&c.pattern);all(".l-v").forEach(x=>x.hidden=!terr);
+ $("explore").hidden=mode!=="explore";$("quizhead").hidden=!game||fin;$("guess").hidden=!isEF||fin;$("wall").hidden=!isWall||fin;$("summary").hidden=!fin;
+ $("er").checked=er;$("level").hidden=!!game;
+ $("value").hidden=set||!!game&&(isWall||fin||done||game.er);
+ $("scan").classList.toggle("tap",ask&&isWall&&!game.step);
+ if(!done&&!isWall){
   $("readout").textContent=game?"Your estimate":pattern?"Baseline EF":"Model EF";$("readout").className=game?"soft":"";$("readout").style.fontSize=game?"16px":"";
   for(const id of ["range","number"]){$(id).step=game?5:1;$(id).value=n}
   $("range").style.setProperty("--p",(n-15)/65*100+"%");$("less").disabled=n<=15;$("more").disabled=n>=80;
  }
- if(!game){
+ if(set);else if(!game){
   $("pattern").value=pattern;all("[data-ef]").forEach(b=>press(b,!pattern&&ef===+b.dataset.ef));$("refbox").hidden=!two;
   $("exact").hidden=er;$("ranged").hidden=$("byrange").hidden=!er;
   if(er){const b=bandOf(ef);$("ranged").firstChild.innerHTML=BANDS.map((x,i)=>`<i class="${i===b?"on":""}" style="flex:${x.hi-x.lo}"></i>`).join("");$("band").innerHTML=`${BANDS[b].name} <span>${safe(BANDS[b].label)}</span>`;all("[data-band]").forEach(x=>press(x,!pattern&&+x.dataset.band===b))}
   $("zoom").disabled=two;
-  $("hint").textContent=HINT[pattern]+(pattern?" The baseline EF applies to the unaffected walls.":"")+(pattern&&pattern<3?` The EF of the whole outline is ${round(outlineEF(c))}%.`:pattern?" The overall EF is not calculated.":"");
+  $("hint").textContent=pattern?PAT[pattern].why+(PAT[pattern].view?" The overall EF is not calculated.":` The EF of the whole outline is ${round(outlineEF(c))}%.`)+" The baseline EF applies to the unaffected walls.":HINT;
  }else if(!fin){
   $("qtitle").textContent=`Case ${game.at+1} of ${ROUND}`;
-  $("dots").innerHTML=game.cases.map((_,i)=>`<i class="${i<game.done.length?grade(i):i===game.at?"here":""}"></i>`).join("");
-  mode==="guess"?guessPanel(c,done):wallPanel(c,done);
+  $("dots").innerHTML=game.cases.map((_,i)=>`<i class="${i<game.done.length?grade(game.cases[i],game.done[i]):i===game.at?"here":""}"></i>`).join("");
+  isEF?guessPanel(c,done):wallPanel(c,done);
  }else summary();
- trace();frame();
+ if(!full)trace();
+ frame();
 }
-const grade=i=>{const a=game.done[i],c=game.cases[i];if(mode==="wall")return a===c.kind?"good":"off";if(game.er){const d=abs(a-bandOf(c.ef));return d===0?"good":d===1?"near":"off"}const d=abs(a-c.ef);return d<=5?"good":d<=10?"near":"off"};
+/* Wall cases have two parts: the place, then the vessel (or overall function when nothing is regional). */
+function mark(c,a){
+ const p=PAT[c.pattern],place=a.pick==="none"?!c.pattern:!!c.pattern&&zones(c.view,game.er)[a.pick].ids.some(id=>p.segs.includes(id));
+ return {place,second:c.pattern?a.pick!=="none"&&p.v.includes(a.second):a.pick==="none"&&a.second===c.func};
+}
+function grade(c,a){
+ if(c.type==="wall"){const m=mark(c,a);return m.place&&m.second?"good":m.place||m.second?"near":"off"}
+ if(game.er){const d=abs(a-bandOf(c.ef));return d===0?"good":d===1?"near":"off"}
+ const d=abs(a-c.ef);return d<=5?"good":d<=10?"near":"off";
+}
 const nextLabel=()=>game.at===ROUND-1?"See results":"Next case";
 function rangePanel(c,done){
  const a=game.done[game.at],b=bandOf(c.ef),d=a-b;
@@ -494,43 +567,67 @@ function guessPanel(c,done){
  const d=game.done[game.at]-c.ef;
  $("gresult").innerHTML=`<h2>${!d?"Exact match":abs(d)<=5?"Within 5 points":abs(d)<=10?"Within 10 points":"More than 10 points off"}</h2><div class="stats" style="grid-template-columns:1fr 1fr"><div><b>${game.done[game.at]}%</b><span>Your estimate</span></div><div><b id="answer">${c.ef}%</b><span>Model EF</span></div></div><p class="soft">${d?`Your estimate is ${abs(d)} points ${d>0?"higher":"lower"}. The two loops play in step, so compare how far the walls travel.`:"Select Systole to see the outline of this EF against end-diastole."}</p>`;
 }
+const told=(c,a)=>(a.pick==="none"?"No regional abnormality":zones(c.view,game.er)[a.pick].name)+", "+VNAME[a.second].replace(/^[A-Z](?=[a-z])/,x=>x.toLowerCase());
+const truth=c=>c.pattern?PAT[c.pattern].name:c.func==="low"?"Global hypokinesis":"Normal wall motion";
+const reason=c=>c.pattern?PAT[c.pattern].why:c.func==="low"?"Every wall moves poorly, with no single region standing out.":"Every wall moves inward well and evenly.";
 function wallPanel(c,done){
- const mine=game.done[game.at];
- $("answers").innerHTML=OPTIONS[c.view].map(k=>`<button data-kind="${k}" ${done?"disabled":""} class="${done&&k===c.kind?"right":done&&k===mine?"wrong":""}">${KIND[k]}<span>${done&&k===c.kind?"Correct answer":done&&k===mine?"Your answer":""}</span></button>`).join("");
- all("[data-kind]").forEach(b=>b.onclick=()=>{game.done.push(+b.dataset.kind||b.dataset.kind);refresh();$("wnext").focus({preventScroll:true})});
- $("wresult").innerHTML=done?`<h2>${mine===c.kind?"Correct":KIND[c.kind]}</h2><p class="soft">${WHY[c.kind]}</p>`:"";
- $("wnext").hidden=!done;$("wnext").textContent=nextLabel();
+ const z=zones(c.view,game.er),on=typeof game.pick==="number";
+ $("where").hidden=done||game.step>0;$("what").hidden=done||!game.step;$("wnext").hidden=!done;$("wnext").textContent=nextLabel();
+ if(!done){
+  $("wresult").textContent="";
+  if(!game.step){
+   $("zone").innerHTML=`<option value="">Or choose from the list</option>`+z.map((x,i)=>`<option value="${i}">${x.name}</option>`).join("");$("zone").value=on?game.pick:"";
+   $("confirm").disabled=!on;$("confirm").textContent=on?`Confirm ${z[game.pick].name.toLowerCase()}`:"Confirm";
+  }else{
+   $("whatq").textContent=on?`${z[game.pick].name}: which vessel is most likely?`:"How is overall function?";
+   $("second").innerHTML=(on?["LAD","RCA","LCx","multi"]:["normal","low"]).map(k=>`<button data-second="${k}">${VNAME[k]}</button>`).join("");
+   all("[data-second]").forEach(b=>b.onclick=()=>answer({pick:game.pick,second:b.dataset.second},"wnext"));
+  }
+  return;
+ }
+ const a=game.done[game.at],m=mark(c,a),cls=x=>x?"yes":"no",names=c.pattern?SEGS[c.view].filter(x=>PAT[c.pattern].segs.includes(x.id)).map((x,i)=>i?x.name.toLowerCase():x.name).join(", "):"";
+ const first=a.pick==="none"?"No regional abnormality":z[a.pick].name;
+ $("wresult").innerHTML=`<h2>${m.place&&m.second?"Correct":m.place?(c.pattern?"Right wall, wrong vessel":"Not regional, but function is off"):m.second?"Right vessel, wrong wall":"Not this one"}</h2><dl class="compare"><dt>You</dt><dd><span class="${cls(m.place)}">${first}</span>, <span class="${cls(m.second)}">${VNAME[a.second]}</span></dd><dt>Model</dt><dd id="truth">${truth(c)}${c.pattern?`, ${c.pattern===4?"more than one territory":PAT[c.pattern].v.join(" or ")}`:""}</dd>${names?`<dt>Segments</dt><dd style="font-weight:400">${names}</dd>`:""}</dl><p class="soft">${reason(c)}</p>`;
 }
 /* Each dot sits at the model EF, in the middle of the range that was chosen. Dots that would touch are moved apart. */
-function rangeChart(g){
+function rangeChart(cs,as){
  const L=11,T=84,lo=b=>b.lo===15?L:b.lo,hi=b=>b.hi===80?T:b.hi,X=v=>62+(v-L)*3.18,Y=v=>258-(v-L)*3.4,seen=[];
- const dots=g.done.map((a,i)=>{const x=X(g.cases[i].ef);let k=0,y;do{y=Y((lo(BANDS[a])+hi(BANDS[a]))/2)+[0,-13,13][k%3];k++}while(k<3&&seen.some(p=>Math.hypot(p[0]-x,p[1]-y)<12));seen.push([x,y]);return `<circle cx="${x}" cy="${y}" r="6" fill="${{good:"#62f0d6",near:"#ffc46b",off:"#ff8d7c"}[grade(i)]}" stroke="#07090c" stroke-width="1.5"/>`}).join("");
+ const dots=as.map((a,i)=>{const x=X(cs[i].ef);let k=0,y;do{y=Y((lo(BANDS[a])+hi(BANDS[a]))/2)+[0,-13,13][k%3];k++}while(k<3&&seen.some(p=>Math.hypot(p[0]-x,p[1]-y)<12));seen.push([x,y]);return `<circle cx="${x}" cy="${y}" r="6" fill="${{good:"#62f0d6",near:"#ffc46b",off:"#ff8d7c"}[grade(cs[i],a)]}" stroke="#07090c" stroke-width="1.5"/>`}).join("");
  return `<svg class="chart" viewBox="0 0 300 298" role="img" aria-label="The range you chose against the model EF for each case">${BANDS.map(b=>`<rect x="${X(lo(b))}" y="${Y(hi(b))}" width="${X(hi(b))-X(lo(b))}" height="${Y(lo(b))-Y(hi(b))}" fill="#ffffff17"/><path d="M${X(L)} ${Y(hi(b))}H${X(T)}M${X(hi(b))} ${Y(L)}V${Y(T)}" stroke="#262e39"/><text x="56" y="${Y((lo(b)+hi(b))/2)+4}" text-anchor="end">${safe(b.label)}</text>`).join("")}<path d="M${X(L)} ${Y(T)}V${Y(L)}H${X(T)}" fill="none" stroke="#39434f"/>${[30,50,65].map(v=>`<text x="${X(v)}" y="274" text-anchor="middle">${v}</text>`).join("")}<text x="${X(47)}" y="292" text-anchor="middle">Model EF (%)</text><text x="9" y="${Y(47)}" text-anchor="middle" transform="rotate(-90 9 ${Y(47)})">Your range</text>${dots}</svg>`;
 }
-function summary(){
- const g=game,n=g.cases.length;let html,text;
- if(g.er){
-  const pairs=g.done.map((a,i)=>[a,bandOf(g.cases[i].ef)]),ok=k=>pairs.filter(([a,b])=>abs(a-b)<=k).length,hi=pairs.filter(([a,b])=>a>b).length,lo=pairs.filter(([a,b])=>a<b).length;
+/* Both return the results as HTML and as one line of text to share. */
+function efResults(cs,as){
+ const n=cs.length;let html,text;
+ if(game.er){
+  const pairs=as.map((a,i)=>[a,bandOf(cs[i].ef)]),ok=k=>pairs.filter(([a,b])=>abs(a-b)<=k).length,hi=pairs.filter(([a,b])=>a>b).length,lo=pairs.filter(([a,b])=>a<b).length;
   html=`<div class="stats"><div><b>${ok(0)}/${n}</b><span>correct range</span></div><div><b>${hi}</b><span>read too high</span></div><div><b>${lo}</b><span>read too low</span></div></div>
   <p>${abs(hi-lo)<2?"No clear tendency to read high or low in this round.":hi>lo?"You tended to read high in this round.":"You tended to read low in this round."}</p>
-  ${rangeChart(g)}<p class="small soft">Shaded: correct range. Above the shading: read too high. Below: read too low.</p>`;
-  text=`Eyeball EF Lab, simulated loops, ER mode: ${ok(0)}/${n} in the correct range, ${hi} too high, ${lo} too low.`;
- }else if(mode==="guess"){
-  const e=g.done.map((a,i)=>a-g.cases[i].ef),w=k=>e.filter(d=>abs(d)<=k).length,bias=round(e.reduce((a,b)=>a+b,0)/n);
+  ${rangeChart(cs,as)}<p class="small soft">Shaded: correct range. Above the shading: read too high. Below: read too low.</p>`;
+  text=`EF: ${ok(0)}/${n} in the correct range, ${hi} too high, ${lo} too low.`;
+ }else{
+  const e=as.map((a,i)=>a-cs[i].ef),w=k=>e.filter(d=>abs(d)<=k).length,bias=round(e.reduce((a,b)=>a+b,0)/n);
   const X=v=>40+(v-10)*3.4,Y=v=>262-(v-10)*3.4;
   html=`<div class="stats"><div><b>${w(5)}/${n}</b><span>within 5 points</span></div><div><b>${w(10)}/${n}</b><span>within 10 points</span></div><div><b>${esc(bias)}</b><span>average difference</span></div></div>
   <p>${abs(bias)<3?"No clear tendency to read high or low in this round.":bias>0?"On average you read high in this round.":"On average you read low in this round."}</p>
   <svg class="chart" viewBox="0 0 300 300" role="img" aria-label="Your estimate against the model EF for each case"><path d="M${X(10)} ${Y(20)}L${X(75)} ${Y(85)}L${X(85)} ${Y(85)}L${X(85)} ${Y(75)}L${X(20)} ${Y(10)}L${X(10)} ${Y(10)}Z" fill="#ffffff0d"/><path d="M${X(10)} ${Y(10)}L${X(85)} ${Y(85)}" stroke="#66727f"/><path d="M${X(10)} ${Y(85)}V${Y(10)}H${X(85)}" fill="none" stroke="#39434f"/>
   ${[20,40,60,80].map(v=>`<text x="${X(v)}" y="278" text-anchor="middle">${v}</text><text x="34" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join("")}<text x="${X(47)}" y="295" text-anchor="middle">Model EF (%)</text><text x="12" y="${Y(47)}" text-anchor="middle" transform="rotate(-90 12 ${Y(47)})">Your estimate (%)</text>
-  ${g.done.map((a,i)=>`<circle cx="${X(g.cases[i].ef)}" cy="${Y(a)}" r="6" fill="${{good:"#62f0d6",near:"#ffc46b",off:"#ff8d7c"}[grade(i)]}" stroke="#07090c" stroke-width="1.5"/>`).join("")}</svg><p class="small soft">On the line: exact. Shaded: within 10 points. Above the line: estimate too high.</p>`;
-  text=`Eyeball EF Lab, simulated loops, Cardiologist mode: ${w(5)}/${n} within 5 points, ${w(10)}/${n} within 10, average difference ${esc(bias)}.`;
- }else{
-  const miss=g.cases.map((c,i)=>[c,g.done[i]]).filter(([c,a])=>a!==c.kind);
-  html=`<div class="stats"><div><b>${n-miss.length}/${n}</b><span>correct</span></div></div>${miss.length?`<h3>Missed</h3><ul class="missed">${miss.map(([c,a])=>`<li>${KIND[c.kind]} in ${["A4C","PSAX"][c.view]}<br><span class="soft">You chose ${KIND[a].toLowerCase()}. ${WHY[c.kind]}</span></li>`).join("")}</ul>`:""}`;
-  text=`Eyeball EF Lab, simulated wall motion: ${n-miss.length}/${n} correct.`;
+  ${as.map((a,i)=>`<circle cx="${X(cs[i].ef)}" cy="${Y(a)}" r="6" fill="${{good:"#62f0d6",near:"#ffc46b",off:"#ff8d7c"}[grade(cs[i],a)]}" stroke="#07090c" stroke-width="1.5"/>`).join("")}</svg><p class="small soft">On the line: exact. Shaded: within 10 points. Above the line: estimate too high.</p>`;
+  text=`EF: ${w(5)}/${n} within 5 points, ${w(10)}/${n} within 10, average difference ${esc(bias)}.`;
  }
- $("summary").innerHTML=`<h2 id="sumtitle" tabindex="-1">Your results</h2>${html}<div class="pair"><button class="go" id="again">New round</button><button id="share">Share result</button><p class="small soft" role="status" id="shared"></p></div>`;
- $("again").onclick=()=>{start(mode);scrollTo({top:0})};
+ return [html,text];
+}
+function wallResults(cs,as){
+ const n=cs.length,m=cs.map((c,i)=>mark(c,as[i])),a=m.filter(x=>x.place).length,b=m.filter(x=>x.second).length,miss=cs.map((c,i)=>[c,as[i],m[i]]).filter(x=>!x[2].place||!x[2].second);
+ return [`<div class="stats" style="grid-template-columns:1fr 1fr"><div><b>${a}/${n}</b><span>location correct</span></div><div><b>${b}/${n}</b><span>vessel or overall function correct</span></div></div>${miss.length?`<h3>Review</h3><ul class="missed">${miss.map(([c,x])=>`<li>${truth(c)} in ${["A4C","PSAX"][c.view]}<br><span class="soft">You chose: ${told(c,x)}. ${reason(c)}</span></li>`).join("")}</ul>`:""}`,
+  `Wall motion: ${a}/${n} locations, ${b}/${n} vessels or function.`];
+}
+function summary(){
+ const g=game,part=k=>{const i=g.cases.map((c,i)=>c.type===k?i:-1).filter(i=>i>=0);return [i.map(x=>g.cases[x]),i.map(x=>g.done[x])]};
+ const out=[];if(g.topic!=="wall")out.push(["Ejection fraction",...efResults(...part("ef"))]);if(g.topic!=="ef")out.push(["Wall motion",...wallResults(...part("wall"))]);
+ const html=out.map(([h,x])=>(out.length>1?`<h3 class="sub">${h}</h3>`:"")+x).join(""),text=`Eyeball EF Lab, simulated loops, ${g.er?"ER":"Cardiologist"} mode. ${out.map(x=>x[2]).join(" ")}`;
+
+ $("summary").innerHTML=`<h2 id="sumtitle" tabindex="-1">Your results</h2>${html}<div class="pair"><button class="go" id="again">New round</button><button id="change">Change what to practice</button><button id="share">Share result</button><p class="small soft" role="status" id="shared"></p></div>`;
+ $("again").onclick=()=>{start();scrollTo({top:0})};$("change").onclick=()=>{open("quiz");$("settitle").focus();scrollTo({top:0})};
  $("share").onclick=async()=>{
   if(navigator.share)try{await navigator.share({text});return}catch(e){if(e.name==="AbortError")return}
   let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch{}
@@ -550,15 +647,31 @@ all("[data-ef]").forEach(b=>b.onclick=()=>{pattern=0;set(b.dataset.ef)});
 $("byrange").innerHTML=BANDS.map((b,i)=>`<button data-band="${i}" aria-label="${b.name}, ${safe(b.label)}">${safe(b.label)}<small>${b.mid}%</small></button>`).join("");
 all("[data-band]").forEach(b=>b.onclick=()=>{pattern=0;set(BANDS[b.dataset.band].mid)});
 $("ranges").innerHTML=BANDS.map((b,i)=>`<button data-range="${i}">${safe(b.label)}<span>${b.name}</span></button>`).join("");
-const answer=a=>{if(answered())return;game.done.push(a);refresh();$("gnext").focus({preventScroll:true});if(innerWidth<=900)scrollTo({top:0})};
+const answer=(a,focus="gnext")=>{if(answered())return;game.done.push(a);refresh();$(focus).focus({preventScroll:true});if(innerWidth<=900)scrollTo({top:0})};
 all("[data-range]").forEach(b=>b.onclick=()=>answer(+b.dataset.range));
-$("er").onchange=e=>{er=e.target.checked;if(game)start(mode);else refresh()};
-$("pattern").onchange=e=>{pattern=+e.target.value;if(pattern)view=pattern>2?1:0;refresh()};
+$("er").onchange=e=>{er=e.target.checked;refresh();$("er").focus()};
+all("[data-topic]").forEach(b=>b.onclick=()=>{topic=b.dataset.topic;refresh()});
+$("begin").onclick=()=>{start();$("qtitle").focus({preventScroll:true});scrollTo({top:0})};
+const pick=i=>{if(!asksWall()||answered()||game.step)return;game.pick=i;refresh()};
+$("zone").onchange=e=>pick(e.target.value===""?null:+e.target.value);
+const step=n=>{game.step=n;if(!n)game.pick=null;refresh();(n?$("second").firstChild:$("zone")).focus({preventScroll:true})};
+$("none").onclick=()=>{pick("none");step(1)};$("confirm").onclick=()=>step(1);$("back").onclick=()=>step(0);
+/* Finds the wall under a tap, allowing for the size and tilt of this case. */
+$("scan").onclick=e=>{
+ if(!asksWall()||answered()||game.step)return;
+ const b=e.target.getBoundingClientRect(),k=min(b.width/W,b.height/H),v=current().vary,[cx,cy]=view?[268,202]:[279,57];
+ const dx=(e.clientX-b.left-(b.width-W*k)/2)/k-cx,dy=(e.clientY-b.top-(b.height-H*k)/2)/k-cy;
+ const x=cx+(dx*cos(v.rot)+dy*sin(v.rot))/v.sx,y=cy+(dy*cos(v.rot)-dx*sin(v.rot))/v.sy,spec={...current(),view};
+ const near=SEGS[view].map(g=>[min(...segment(spec,0,g,10).map(p=>Math.hypot(p[0]-x,p[1]-y))),g.id]).sort((a,b)=>a[0]-b[0])[0];
+ if(near[0]<75)pick(zones(view,game.er).findIndex(z=>z.ids.includes(near[1])));
+};
+$("pattern").onchange=e=>{pattern=+e.target.value;if(pattern)view=PAT[pattern].view;refresh()};
 all("[data-view]").forEach(b=>b.onclick=()=>{const v=+b.dataset.view;if(!game&&v!==view)pattern=0;view=v;refresh()});
-all("[data-mode]").forEach(b=>b.onclick=()=>{if(b.dataset.mode!==mode||over())start(b.dataset.mode)});
+all("[data-mode]").forEach(b=>b.onclick=()=>{if(b.dataset.mode!==mode||over())open(b.dataset.mode)});
 $("submit").onclick=()=>answer(guess);
 $("gnext").onclick=$("wnext").onclick=next;
-for(const id of ["guideOn","zoom","compare","ref"])$(id).onchange=refresh;
+$("pattern").innerHTML=`<option value="0">${PAT[0].name}</option>`+["A4C","PSAX"].map((v,k)=>`<optgroup label="${v}">${PAT.map((x,i)=>x.view===k?`<option value="${i}">${x.name}</option>`:"").join("")}</optgroup>`).join("");
+for(const id of ["terr","guideOn","zoom","compare","ref"])$(id).onchange=refresh;
 const toggle=()=>{playing=!playing;refresh()},freeze=x=>{t=x;const was=playing;playing=false;was||x===0||x===ES?refresh():(press($("ed"),false),press($("es"),false),frame())};
 $("play").onclick=toggle;$("speed").onclick=()=>{slow=!slow;refresh()};
 $("ed").onclick=()=>freeze(0);$("es").onclick=()=>freeze(ES);$("seek").oninput=e=>freeze(min(.999,e.target.value/1000));
@@ -572,7 +685,7 @@ all("[data-open]").forEach(b=>b.onclick=()=>{
 $("close").onclick=()=>$("modal").close();$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").close()};
 all("a").forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"});
 function tick(now){
- if(playing&&!document.hidden&&!over()&&now-last>=31){t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
+ if(playing&&!document.hidden&&!over()&&!setting()&&now-last>=31){t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
  requestAnimationFrame(tick);
 }
 refresh();$("nojs").hidden=true;$("app").hidden=false;requestAnimationFrame(tick);
