@@ -369,6 +369,49 @@ for(let i=0;i<grid.length;i++){
  if(r<378&&r>25&&abs(x)<y*.94){points.push(i);const a=Math.atan2(x,y);grid[i]=(.92+.13*cos(13*a)+.1*sin(39*a)+.04*sin(215*a))*min(1,(378-r)*.13,(y*.94-abs(x))*.18,(r-25)*.3)}
 }
 const angle=Uint16Array.from(grid,(_,i)=>round(Math.atan2((i/W|0)-202,i%W-268)*180/P)+180);
+/* Draws the speckle on the graphics chip. The same math in JavaScript (speckle) is the fallback, and is slow in browsers that turn off JIT. */
+function startGpu(){
+ const c=document.createElement("canvas");c.width=W;c.height=H;
+ const x=c.getContext("webgl2",{alpha:true,antialias:false,depth:false});if(!x)return null;
+ c.addEventListener("webglcontextlost",()=>{useGpu=false;setTimeout(()=>{if(!document.hidden&&!useGpu){gpu=startGpu();useGpu=!!gpu}},1000)});
+ const prog=x.createProgram();
+ for(const [type,code] of [[x.VERTEX_SHADER,"void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0,1);}"],[x.FRAGMENT_SHADER,`precision highp float;precision highp sampler2D;
+uniform sampler2D src,A,B;uniform vec2 c;uniform float power,gain,ring,mid,half_;uniform int view,pattern;out vec4 o;
+const int W=${W},H=${H};
+int near(float v){return int(floor(v+.5));}
+float at(int i){return texelFetch(src,ivec2(i%W,i/W),0).r*255.;}
+void main(){
+ int col=int(gl_FragCoord.x),row=H-1-int(gl_FragCoord.y),i=row*W+col;
+ vec4 q=texelFetch(A,ivec2(col,row),0);if(q.w<=0.){o=vec4(0);return;}
+ float x=float(col)-c.x,y=float(row)-c.y,u=power*min(1.,min(max(0.,(245.-abs(x))/100.),max(0.,float(367-row)/100.)));
+ if(view==0&&pattern==3){if(x>0.)u*=.3;}
+ else if(view==0&&pattern>0){float span=pattern==4?110.:60.;u*=min(1.,max(pattern==1?0.:-.4,(y-span*.53)/span));}
+ if(view==1){u*=min(1.,max(0.,(205.-abs(y))/95.));if(ring>0.){float d=abs(mod(degrees(atan(y,x))-mid+540.,360.)-180.);u*=1.-.9*clamp((half_+12.-d)/24.,0.,1.);}}
+ int j=i+near(x*u+2.*q.x)+W*near(y*u*(view==1?1.:.48));if(j<0||j>=W*H||abs(j%W-col)>100)j=i;
+ vec4 n=texelFetch(A,ivec2(j%W,j/W),0);
+ int a=i+near(n.x*7.+3.*n.z)+W*near(n.y*4.2+2.*n.z);if(a<W+4||a>W*H-W-5||abs(a%W-col)>50)a=i;
+ float b=(at(a)*2.+at(a-1)+at(a+1)+at(a-W)+at(a+W)+at(a-3)+at(a+3))/8.;
+ float v=(b*texelFetch(B,ivec2(j%W,j/W),0).x+9.*texelFetch(B,ivec2(col,row),0).y-5.)*q.w*gain,e=1.-min(1.,q.w);
+ o=vec4((vec3(max(v*.98,0.),max(v,0.),max(v*1.03,0.))+vec3(7,9,12)*e)/255.,1);
+}`]]){const h=x.createShader(type);x.shaderSource(h,"#version 300 es\n"+code);x.compileShader(h);x.attachShader(prog,h)}
+ x.linkProgram(prog);if(!x.getProgramParameter(prog,x.LINK_STATUS))return null;
+ x.useProgram(prog);x.bindVertexArray(x.createVertexArray());
+ const at=n=>x.getUniformLocation(prog,n),u=Object.fromEntries(["c","power","gain","ring","mid","half_","view","pattern"].map(n=>[n,at(n)]));
+ const A=new Float32Array(W*H*4),B=new Float32Array(W*H*4);
+ for(let i=0;i<W*H;i++){A.set([warp[i],cloud[i],mid[i],grid[i]],i*4);B[i*4]=.87+cloud[i]*.42+haze[i]*.48+mid[i]*.6+fine[i]*.74+salt[i]*.32;B[i*4+1]=fine[i]}
+ ["src","A","B"].forEach((n,k)=>{x.activeTexture(x.TEXTURE0+k);x.bindTexture(x.TEXTURE_2D,x.createTexture());for(const f of [x.TEXTURE_MIN_FILTER,x.TEXTURE_MAG_FILTER])x.texParameteri(x.TEXTURE_2D,f,x.NEAREST);if(k)x.texImage2D(x.TEXTURE_2D,0,x.RGBA32F,W,H,0,x.RGBA,x.FLOAT,k===1?A:B);x.uniform1i(at(n),k)});
+ x.activeTexture(x.TEXTURE0);if(x.getError())return null;
+ return (s,{ef,view,pattern,vary})=>{
+  if(x.isContextLost())return null;
+  const p=PAT[pattern],on=p.half!==undefined;
+  x.texImage2D(x.TEXTURE_2D,0,x.RGBA,x.RGBA,x.UNSIGNED_BYTE,buf);
+  x.uniform2f(u.c,view?268:293,view?202:67);x.uniform1f(u.power,s*ef*.0043);x.uniform1f(u.gain,vary.gain);x.uniform1f(u.ring,on?1:0);x.uniform1f(u.mid,on?p.mid:0);x.uniform1f(u.half_,on?p.half:0);x.uniform1i(u.view,view);x.uniform1i(u.pattern,pattern);
+  x.drawArrays(x.TRIANGLES,0,3);return c;
+ };
+}
+let gpu=startGpu(),useGpu=!!gpu;const hadGpu=useGpu;
+/* Phones may drop the graphics context of a page in the background. */
+document.addEventListener("visibilitychange",()=>{if(hadGpu&&!document.hidden&&!useGpu){gpu=startGpu();useGpu=!!gpu}});
 const grey=v=>`rgb(${v},${v},${v})`;
 function ink(d,w,v,fill=0){const p=typeof d==="string"?new Path2D(d):d;if(fill){g.fillStyle=grey(fill);g.fill(p)}if(w){g.lineWidth=w;g.strokeStyle=grey(v);g.stroke(p)}}
 const line=a=>{const p=new Path2D();a.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));return p};
@@ -409,12 +452,11 @@ function anatomy(s,o,spec,paint){
  if(paint)g.restore();
  return lv;
 }
-function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
- const s=beat(t),o=t<.42?0:min(1,exp(-(((t-.55)/.10)**2))+.66*exp(-(((t-.89)/.08)**2)));
- const {view,pattern,vary}=spec,lv=anatomy(s,o,spec,true),src=g.getImageData(0,0,W,H).data,d=out.data,cx=view?268:293,cy=view?202:67,low=pattern===1?0:-.4,span=pattern===4?110:60,still=view&&pattern?Array.from({length:361},(_,d)=>1-loss(pattern,d-180)):null;
+function speckle(s,{ef,view,pattern,vary}){
+ const src=g.getImageData(0,0,W,H).data,d=out.data,cx=view?268:293,cy=view?202:67,low=pattern===1?0:-.4,span=pattern===4?110:60,still=view&&pattern?Array.from({length:361},(_,d)=>1-loss(pattern,d-180)):null;
  for(const i of points){
   const row=i/W|0,col=i%W,x=col-cx,y=row-cy;
-  let u=s*spec.ef*.0043*min(1,max(0,(245-abs(x))/100),max(0,(367-row)/100));
+  let u=s*ef*.0043*min(1,max(0,(245-abs(x))/100),max(0,(367-row)/100));
   if(!view&&pattern===3){if(x>0)u*=.3}else if(!view&&pattern)u*=min(1,max(low,(y-span*.53)/span));
   if(view)u*=min(1,max(0,(205-abs(y))/95))*(still?still[angle[i]]:1);
   let j=i+round(x*u+2*warp[i])+W*round(y*u*(view?1:.48));if(j<0||j>=grid.length||abs(j%W-col)>100)j=i;
@@ -423,12 +465,16 @@ function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
   const c=(b*(.87+cloud[j]*.42+haze[j]*.48+mid[j]*.6+fine[j]*.74+salt[j]*.32)+9*fine[i]-5)*grid[i]*vary.gain,e=1-min(1,grid[i]),f=i*4;
   d[f]=max(c*.98,0)+7*e;d[f+1]=max(c,0)+9*e;d[f+2]=max(c*1.03,0)+12*e;d[f+3]=255;
  }
- g.putImageData(out,0,0);
+ g.putImageData(out,0,0);return buf;
+}
+function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
+ const s=beat(t),o=t<.42?0:min(1,exp(-(((t-.55)/.10)**2))+.66*exp(-(((t-.89)/.08)**2)));
+ const {view,pattern}=spec,lv=anatomy(s,o,spec,true),img=useGpu&&gpu(s,spec)||speckle(s,spec);
  const w=(square?H:W)*2,ctx=canvas.getContext("2d");
  if(canvas.width!==w||canvas.height!==H*2){canvas.width=w;canvas.height=H*2}
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=BG;ctx.fillRect(0,0,w,H*2);ctx.scale(2,2);
  if(square||zoom){ctx.translate(w/4,H/2);ctx.scale(1.49,1.49);ctx.translate(...(view?[-268,-202]:[-298,-150]))}
- ctx.filter="blur(1.1px)";ctx.drawImage(buf,0,0);ctx.filter="none";
+ ctx.filter="blur(1.1px)";ctx.drawImage(img,0,0);ctx.filter="none";
  if(!guide&&!pick&&!terr)return;
  place(ctx,spec);ctx.lineCap="round";ctx.lineJoin="round";
  const seg=(x,pad,at=s)=>line(segment(spec,at,x,pad)),wide=view?13:11;
@@ -685,7 +731,7 @@ all("[data-open]").forEach(b=>b.onclick=()=>{
 $("close").onclick=()=>$("modal").close();$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").close()};
 all("a").forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"});
 function tick(now){
- if(playing&&!document.hidden&&!over()&&!setting()&&now-last>=31){t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
+ if(playing&&!document.hidden&&!over()&&!setting()&&now-last>=(useGpu?15:31)){t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
  requestAnimationFrame(tick);
 }
 refresh();$("nojs").hidden=true;$("app").hidden=false;requestAnimationFrame(tick);

@@ -89,6 +89,14 @@ test('a mixed round reports EF and wall motion separately', async ({ page }) => 
   await expect(page.locator('#summary .stats')).toHaveCount(2); await expect(page.locator('.chart circle')).toHaveCount(5); await expect(page.locator('#summary')).toContainText('/5');
 });
 
+test('the graphics chip and the JavaScript fallback draw the same loops, and a lost context recovers', async ({ page }) => {
+  expect(await run<unknown[]>(page, `(()=>{playing=false;if(!gpu)return ['no WebGL'];const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d',{willReadFrequently:true}),bad=[];
+    for(let i=0;i<PAT.length;i++)for(const v of i?[PAT[i].view]:[0,1]){const spec={ef:60,pattern:i,view:v,vary:{...STILL,sx:.93,rot:.05,gain:.9}};anatomy(1,0,spec,true);const im=gpu(1,spec);q.clearRect(0,0,W,H);q.drawImage(im,0,0);const A=q.getImageData(0,0,W,H).data;speckle(1,spec);const B=out.data;let m=0;for(const k of points)m+=abs(A[k*4+1]-B[k*4+1]);if(m/points.length>1)bad.push([i,v,m/points.length])}return bad})()`)).toEqual([]);
+  await run(page, "(()=>{window.was=gpu;const c=gpu(0,{...current(),view});c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()})()");
+  await expect.poll(() => run<boolean>(page, 'useGpu')).toBe(false); await run(page, 'frame()');
+  await expect.poll(() => run<boolean>(page, 'useGpu&&gpu!==was')).toBe(true); await run(page, 'frame()');
+});
+
 test('explore: views, patterns, comparison and playback', async ({ page }) => {
   await expect(page.getByText('PLAX')).toHaveCount(0);
   await page.getByLabel('Wall motion').selectOption('Apical akinesis'); await expect(page.locator('#hint')).toContainText('The EF of the whole outline is'); await expect(page.getByText('Abnormal wall', { exact: true })).toBeVisible();
