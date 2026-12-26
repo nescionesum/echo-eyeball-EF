@@ -25,7 +25,7 @@ There are two kinds of case, each with its own tick box:
 
 ## Single-file simulator
 
-`standalone/eyeball-ef-simulator.html` is a separate edition for sharing. It is one file with simulated A4C, PSAX, PLAX and A5C loops only, and it works offline. It opens in a browser on Android and computers. iPhone file previews cannot run it, so iPhone users need a web link. It is written by hand and needs no build step. The web copy is `index.html` on the `gh-pages` branch, served at <https://nescionesum.github.io/echo-eyeball-EF/> once GitHub Pages is turned on.
+`standalone/eyeball-ef-simulator.html` is a separate edition for sharing, titled "Practice Eyeball EF". It is one file with simulated A4C, PSAX, PLAX and A5C loops only, and it works offline. It opens in a browser on Android and computers. iPhone file previews cannot run it, so iPhone users need a web link. It is written by hand and needs no build step. The web copy is `index.html` on the `gh-pages` branch, served at <https://nescionesum.github.io/echo-eyeball-EF/> once GitHub Pages is turned on.
 
 ## Requirements
 

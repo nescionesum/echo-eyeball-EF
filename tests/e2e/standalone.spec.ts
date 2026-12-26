@@ -98,7 +98,16 @@ test('the graphics chip and the JavaScript fallback draw the same loops, and a l
   await expect.poll(() => run<boolean>(page, 'useGpu&&gpu!==was')).toBe(true); await run(page, 'frame()');
 });
 
+test('labels: every structure inside the image, no overlaps on a phone, and none in the quiz', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await run<string[]>(page, `(()=>{playing=false;const P=CanvasRenderingContext2D.prototype,R=P.roundRect,F=P.fillText,box=[],bad=[];P.roundRect=function(...a){box.push(a);return R.apply(this,a)};P.fillText=function(x,...a){box.at(-1).push(x);return F.call(this,x,...a)};
+    for(const v of [0,1,2,3]){view=v;box.length=0;refresh();if(box.length)bad.push('shown while off');$('names').checked=true;box.length=0;refresh();const b=box.slice(-NAMES[v].length);
+      b.forEach(([x,y,w,h,,n],i)=>{if(x<0||y<0||x+w>W||y+h>H)bad.push(v+' outside '+n);b.slice(i+1).forEach(([X,Y,V,Q,,m])=>{const a=Math.min(x+w,X+V)-Math.max(x,X),c=Math.min(y+h,Y+Q)-Math.max(y,Y);if(a>4&&c>4)bad.push(v+' '+n+' over '+m)})});$('names').checked=false}
+    $('names').checked=true;for(const k of ['ef','wall']){topic=k;start();box.length=0;frame();if(box.length)bad.push('quiz '+k)}P.roundRect=R;P.fillText=F;return bad})()`)).toEqual([]);
+});
+
 test('explore: views, patterns, comparison and playback', async ({ page }) => {
+  await expect(page).toHaveTitle('Practice Eyeball EF'); await expect(page.locator('[data-view]')).toHaveText(['PLAX', 'PSAX', 'A4C', 'A5C']); await expect(page.getByText('Simulated loop', { exact: true })).toHaveCount(0);
   for (const [name, view] of [['PSAX', 'Parasternal short axis'], ['PLAX', 'Parasternal long axis'], ['A5C', 'Apical five-chamber'], ['A4C', 'Apical four-chamber']] as const) {
     await page.getByRole('button', { name }).click(); await expect(page.locator('#scan')).toHaveAttribute('aria-label', new RegExp(view)); await expect(page.locator('#terr')).toBeEnabled({ enabled: name !== 'A5C' });
   }

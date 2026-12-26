@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- This file is complete in itself. The next line stops it from loading or sending anything. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">
-<title>Eyeball EF Lab · Simulator</title>
+<title>Practice Eyeball EF</title>
 <meta name="description" content="Practice estimating LVEF by eye with simulated echo loops. For education only.">
-<meta property="og:title" content="Eyeball EF Lab · Simulator">
+<meta property="og:title" content="Practice Eyeball EF">
 <meta property="og:description" content="Practice estimating LVEF by eye with simulated echo loops. For education only.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nescionesum.github.io/echo-eyeball-EF/">
@@ -43,7 +43,7 @@ button svg{width:18px;height:18px;flex:none}
 .tabs button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 14px 2px;height:2px;background:var(--text);border-radius:2px}
 .stagebar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}
 .seg{display:flex;gap:6px}.seg button{border-radius:99px;padding:6px 16px}
-.simtag{font-size:14px;color:var(--soft)}
+
 #screens{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 #screens.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 figure{position:relative;min-width:0}
@@ -138,12 +138,12 @@ dialog::backdrop{background:#030406d9}
 }
 @media(max-height:690px){#guess.asking,#wall.asking{position:static!important}}
 @media(max-width:430px){
- .stagebar{gap:6px}.seg{gap:4px}.seg button{padding-inline:11px}.simtag{font-size:13px}
+ .stagebar{gap:6px}.seg{gap:4px}.seg button{padding-inline:11px}
  .trace-head{font-size:13px;gap:6px}.trace-head b{text-align:right}
 }
-@media(max-width:400px){.seg button{font-size:14px;padding-inline:9px}.simtag{font-size:12px;text-align:right;line-height:1.2}}
+@media(max-width:400px){.seg button{font-size:14px;padding-inline:9px}}
 @media(max-width:360px){
- .seg button{padding-inline:7px}.simtag{font-size:12px}
+ .seg button{padding-inline:7px}
  #readout{font-size:19px}
 }
 @media(max-width:359px){#level .off{display:none}}
@@ -172,12 +172,12 @@ dialog::backdrop{background:#030406d9}
 <div id="nojs"><h2>Open this file in a web browser</h2><p>This preview cannot run the simulator. On Android or a computer, save the file and open it in Chrome, Firefox or another browser.</p><p>On an iPhone or iPad, a file preview cannot run it. Ask for a web link instead.</p></div>
 <div id="app" hidden>
 <header>
- <h1 class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 4 4 32Q20 41 36 32Z"/><path d="M20 14C13 20 14 28 17 32M20 14C27 20 26 28 23 32" stroke-width="2.4"/></svg>Eyeball EF Lab</h1>
+ <h1 class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M20 4 4 32Q20 41 36 32Z"/><path d="M20 14C13 20 14 28 17 32M20 14C27 20 26 28 23 32" stroke-width="2.4"/></svg>Practice Eyeball EF</h1>
  <nav class="tabs" aria-label="Mode"><button data-mode="explore">Explore</button><button data-mode="quiz">Quiz</button></nav>
  <button class="plain" data-open="guide">Guide</button>
 </header>
 <main id="stage" aria-label="Echo viewer">
- <div class="stagebar"><div class="seg" role="group" aria-label="View"><button data-view="0" aria-label="Apical four-chamber, A4C">A4C</button><button data-view="1" aria-label="Parasternal short axis, PSAX">PSAX</button><button data-view="2" aria-label="Parasternal long axis, PLAX" title="Parasternal long axis">PLAX</button><button data-view="3" aria-label="Apical five-chamber, A5C">A5C</button></div><span class="simtag">Simulated loop</span></div>
+ <div class="stagebar"><div class="seg" role="group" aria-label="View"><button data-view="2" aria-label="Parasternal long axis, PLAX" title="Parasternal long axis">PLAX</button><button data-view="1" aria-label="Parasternal short axis, PSAX">PSAX</button><button data-view="0" aria-label="Apical four-chamber, A4C">A4C</button><button data-view="3" aria-label="Apical five-chamber, A5C">A5C</button></div></div>
  <div id="screens">
   <figure><canvas id="scan" role="img"></canvas><figcaption id="cap1" hidden></figcaption></figure>
   <figure id="pairfig" hidden><canvas id="scan2" role="img"></canvas><figcaption id="cap2"></figcaption></figure>
@@ -215,6 +215,7 @@ dialog::backdrop{background:#030406d9}
   </section>
   <section>
    <label class="switch">Wall outline<input id="guideOn" type="checkbox" checked></label>
+   <label class="switch">Label everything<input id="names" type="checkbox"></label>
    <label class="switch">Coronary territories<input id="terr" type="checkbox"></label>
    <label class="switch">Zoom on the LV<input id="zoom" type="checkbox"></label>
    <label class="switch">Compare side by side<input id="compare" type="checkbox"></label>
@@ -243,8 +244,8 @@ dialog::backdrop{background:#030406d9}
  <h3>What to look at</h3>
  <p><b>PLAX (parasternal long axis)</b> shows the RV above the LV. The aortic root angles up to the right, with the left atrium below it. The true apex lies outside the image to the left. <a href="https://www.asecho.org/wp-content/uploads/2019/01/2019_Comprehensive-TTE.pdf#page=19">ASE standard view</a></p>
  <p>Compare systolic thickening and inward motion of the upper (anteroseptal) and lower (inferolateral) walls. The basal segments are nearest the valves. The mid segments are farther left. <a href="https://eprints.whiterose.ac.uk/201179/8/ERP-20-0026.pdf#page=9">BSE wall map</a></p>
- <p><b>A4C:</b> compare the inward motion of the septum and lateral wall. Watch the mitral annulus move toward the apex.</p>
  <p><b>PSAX:</b> the round cavity should shrink evenly around the papillary muscles. The crescent-shaped RV borders the septum.</p>
+ <p><b>A4C:</b> compare the inward motion of the septum and lateral wall. Watch the mitral annulus move toward the apex.</p>
  <p><b>A5C (apical five-chamber):</b> A4C tilted anteriorly, so the outflow tract and aortic root open between the atria. It is not a standard view for scoring wall segments, so it appears in Explore and the EF quiz only.</p>
  <h3>Walls and vessels</h3>
  <p>Typical supply at the mid LV: LAD for the anterior and anteroseptal walls, RCA for the inferior wall. The inferoseptal (RCA or LAD), inferolateral (RCA or LCx) and anterolateral (LAD or LCx) segments vary. The apex is typically LAD. The quiz accepts every typical vessel for the pattern shown. <a href="https://www.asecho.org/wp-content/uploads/2025/04/2015_ChamberQuantificationREV.pdf#page=13">ASE/EACVI, Figure 5</a></p>
@@ -284,13 +285,14 @@ dialog::backdrop{background:#030406d9}
 </div>
 <div class="dbody" data-page="about" hidden>
  <h3>What this is</h3>
- <p>A practice tool for estimating LVEF by eye. Every loop is a computer drawing, not a patient. For education only.</p>
+ <p>A practice tool for estimating LVEF by eye, which realistically is how you'll do EFs the majority of the time rather than volumetrics.</p>
  <h3>Origin</h3>
- <p>The original draft was the <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a>. This is a modified version. The echo loops were redrawn, and the original's recordings are not used.</p>
+ <p>I found this: <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a> which was great. But in Japanese.</p>
+ <p>This is a completely new iteration with that as the original inspiration.</p>
  <h3>Playback</h3>
  <p id="rate"></p>
  <h3>Modified by</h3>
- <p>Vamsi</p>
+ <p>Vamsi Balakrishnan</p>
 </div>
 <div class="dbody" data-page="sources" hidden>
  <h3>The model</h3>
@@ -301,7 +303,7 @@ dialog::backdrop{background:#030406d9}
  <h3>Privacy</h3>
  <p>The page has no tracking and loads nothing from the internet. Results disappear when you close it.</p>
  <h3>Credits</h3>
- <p>Original draft: <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a>. Its recordings are not used here. Reference clips: I.A.C. van der Bilt, CardioNetworks ECHOpedia, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>: <a href="https://commons.wikimedia.org/wiki/File:A4C_normal_(CardioNetworks_ECHOpedia).webm">A4C</a>, <a href="https://commons.wikimedia.org/wiki/File:SAXPAP_normal_(CardioNetworks_ECHOpedia).webm">PSAX</a>. Typeface: Schibsted Grotesk, SIL Open Font License 1.1.</p>
+ <p>Original inspiration: <a href="https://ef.mddocjp.chatgpt.site/">Japanese Eyeball EF Lab</a>. Its recordings are not used here. Reference clips: I.A.C. van der Bilt, CardioNetworks ECHOpedia, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>: <a href="https://commons.wikimedia.org/wiki/File:A4C_normal_(CardioNetworks_ECHOpedia).webm">A4C</a>, <a href="https://commons.wikimedia.org/wiki/File:SAXPAP_normal_(CardioNetworks_ECHOpedia).webm">PSAX</a>. Typeface: Schibsted Grotesk, SIL Open Font License 1.1.</p>
  <h3>References</h3>
  <p><a href="https://www.asecho.org/wp-content/uploads/2025/04/2015_ChamberQuantificationREV.pdf">ASE/EACVI chamber quantification, 2015</a><br><a href="https://www.asecho.org/wp-content/uploads/2019/01/2019_Comprehensive-TTE.pdf">ASE adult TTE guideline, 2019</a><br><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7923056/">BSE standard views and wall segments, 2021</a></p>
 </div></dialog>
@@ -650,7 +652,22 @@ function speckle(s,{ef,view,pattern,vary}){
  }
  g.putImageData(out,0,0);return buf;
 }
-function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
+/* Structure names for "Label everything": text, x, y, and 1 for the ones kept in the small comparison loops. Walls take a segment and a distance from its inner edge. */
+const NAMES=[
+ [["LV",292,150,1],["RV",178,186,1],["RA",160,265,1],["LA",312,290,1],["MV",304,222],["TV",150,221],["Septum","mis",12],["Lateral wall","mal",24],["Apex",279,40]],
+ [["LV",268,190,1],["RV",146,146,1],["Anterior","ma",30],["Anterolateral","mal",32],["Inferolateral","mil",34],["Inferior","mi",30],["Inferoseptal","mis",13],["Anteroseptal","mas",13],["Pap. muscles",256,250]],
+ [["RV",232,88,1],["LV",130,208,1],["LVOT",268,162],["Ao",356,126,1],["LA",350,222,1],["Septum","mas",12],["AV",331,152],["MV",262,224],["Inferolateral wall","mil",13],["Pericardium",226,322],["Desc. aorta",362,322]],
+ [["LV",282,140,1],["RV",168,185,1],["RA",158,268,1],["LVOT",264,206],["Ao",262,292,1],["LA",342,292,1],["AV",262,241],["MV",326,232],["TV",146,217],["Septum",216,150],["Lateral wall",372,170]]];
+function names(ctx,spec,size,few){
+ ctx.font=`700 ${size}px "Schibsted Grotesk Variable",system-ui,sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";
+ for(const [text,x,y,main] of NAMES[spec.view]){
+  if(few&&main!==1)continue;
+  let at=[x,y];if(typeof x==="string"){const p=segment({...spec,pattern:0},0,SEGS[spec.view].find(g=>g.id===x),y);at=p[p.length>>1]}
+  const w=ctx.measureText(text).width+size*.7,h=size*1.45;
+  ctx.fillStyle="#000000a6";ctx.beginPath();ctx.roundRect(at[0]-w/2,at[1]-h/2,w,h,size*.3);ctx.fill();ctx.fillStyle="#f4f7fa";ctx.fillText(text,at[0],at[1]+size*.04);
+ }
+}
+function echo(canvas,spec,t,{guide,zoom,square,pick,terr,tags}){
  const s=beat(t),o=t<.42?0:min(1,exp(-(((t-.55)/.10)**2))+.66*exp(-(((t-.89)/.08)**2)));
  const {view,pattern}=spec,lv=anatomy(s,o,spec,true,t),img=useGpu&&gpu(s,spec)||speckle(s,spec);
  const w=(square?H:W)*2,ctx=canvas.getContext("2d");
@@ -660,8 +677,8 @@ function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
   const scale=view===2?(square?1.24:1.48):1.49;
   ctx.translate(w/4,H/2);ctx.scale(scale,scale);ctx.translate(...[[-298,-150],[-268,-202],[-224,-205],[-298,-170]][view]);
  }
+ const unit=1/(min(canvas.clientWidth/(w/2),canvas.clientHeight/H)||1)/(square||zoom?(view===2?(square?1.24:1.48):1.49):1);
  ctx.filter="blur(1.1px)";ctx.drawImage(img,0,0);ctx.filter="none";
- if(!guide&&!pick&&!terr)return;
  ctx.save();if(view===2)ctx.clip(fan);
  place(ctx,spec);ctx.lineCap="round";ctx.lineJoin="round";
  const seg=(x,pad,at=s)=>line(segment(spec,at,x,pad)),wide=view?13:11;
@@ -673,6 +690,7 @@ function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
   ctx.strokeStyle="#62f0d6";ctx.lineWidth=2;ctx.stroke(lv);
  }
  ctx.restore();
+ if(tags)names(ctx,spec,12*unit,square);
 }
 
 /* ---------- State ---------- */
@@ -733,7 +751,7 @@ const guideOn=()=>!game?$("guideOn").checked:answered();
 const pairing=()=>!game?$("compare").checked:asksEF()&&answered()&&!over()&&!hit();
 function frame(){
  if(setting()||over())return;
- const c=current(),two=pairing(),o={guide:guideOn()&&!over(),zoom:!game&&$("zoom").checked,square:two,terr:!game?view!==3&&$("terr").checked:asksWall()&&answered()&&!over(),pick:asksWall()&&!answered()&&typeof game.pick==="number"?zones(view,game.er)[game.pick].ids:null};
+ const c=current(),two=pairing(),o={guide:guideOn()&&!over(),zoom:!game&&$("zoom").checked,square:two,tags:!game&&$("names").checked,terr:!game?view!==3&&$("terr").checked:asksWall()&&answered()&&!over(),pick:asksWall()&&!answered()&&typeof game.pick==="number"?zones(view,game.er)[game.pick].ids:null};
  echo($("scan"),{...c,view,ef:two&&game?mine():c.ef},t,o);
  if(two)echo($("scan2"),game?{...c,view}:{ef:+$("ref").value,pattern:0,vary:STILL,view},t,o);
  $("seek").value=round(t*1000);
@@ -869,7 +887,7 @@ function wallResults(cs,as){
 function summary(){
  const g=game,part=k=>{const i=g.cases.map((c,i)=>c.type===k?i:-1).filter(i=>i>=0);return [i.map(x=>g.cases[x]),i.map(x=>g.done[x])]};
  const out=[];if(g.topic!=="wall")out.push(["Ejection fraction",...efResults(...part("ef"))]);if(g.topic!=="ef")out.push(["Wall motion",...wallResults(...part("wall"))]);
- const html=out.map(([h,x])=>(out.length>1?`<h3 class="sub">${h}</h3>`:"")+x).join(""),text=`Eyeball EF Lab, simulated loops, ${g.er?"ER":"Cardiologist"} mode. ${out.map(x=>x[2]).join(" ")}`;
+ const html=out.map(([h,x])=>(out.length>1?`<h3 class="sub">${h}</h3>`:"")+x).join(""),text=`Practice Eyeball EF, simulated loops, ${g.er?"ER":"Cardiologist"} mode. ${out.map(x=>x[2]).join(" ")}`;
 
  $("summary").innerHTML=`<h2 id="sumtitle" tabindex="-1">Your results</h2>${html}<div class="pair"><button class="go" id="again">New round</button><button id="change">Change what to practice</button><button id="share">Share result</button><p class="small soft" role="status" id="shared"></p></div>`;
  $("again").onclick=()=>{start();scrollTo({top:0})};$("change").onclick=()=>{open("quiz");$("settitle").focus();scrollTo({top:0})};
@@ -916,8 +934,8 @@ all("[data-view]").forEach(b=>b.onclick=()=>{const v=+b.dataset.view;if(asksWall
 all("[data-mode]").forEach(b=>b.onclick=()=>{if(b.dataset.mode!==mode||over())open(b.dataset.mode)});
 $("submit").onclick=()=>answer(guess);
 $("gnext").onclick=$("wnext").onclick=next;
-$("pattern").innerHTML=`<option value="0">${PAT[0].name}</option>`+VIEWS.slice(0,3).map((v,k)=>`<optgroup label="${v}">${PAT.map((x,i)=>x.view===k?`<option value="${i}">${x.name}</option>`:"").join("")}</optgroup>`).join("");
-for(const id of ["terr","guideOn","zoom","compare","ref"])$(id).onchange=refresh;
+$("pattern").innerHTML=`<option value="0">${PAT[0].name}</option>`+[2,1,0].map(k=>`<optgroup label="${VIEWS[k]}">${PAT.map((x,i)=>x.view===k?`<option value="${i}">${x.name}</option>`:"").join("")}</optgroup>`).join("");
+for(const id of ["names","terr","guideOn","zoom","compare","ref"])$(id).onchange=refresh;
 const toggle=()=>{playing=!playing;refresh()},freeze=x=>{t=x;const was=playing;playing=false;was||x===0||x===ES?refresh():(press($("ed"),false),press($("es"),false),frame())};
 $("play").onclick=toggle;$("speed").onclick=()=>{slow=!slow;refresh()};
 $("ed").onclick=()=>freeze(0);$("es").onclick=()=>freeze(ES);$("seek").oninput=e=>freeze(min(.999,e.target.value/1000));
@@ -930,11 +948,9 @@ all("[data-open]").forEach(b=>b.onclick=()=>{
 });
 $("close").onclick=()=>$("modal").close();$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").close()};
 all("a").forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"});
-let drawn=0,seen=0;
-/* Frame rate for the About page, to help explain slow playback. */
-setInterval(()=>{const n=drawn-seen;seen=drawn;if(document.querySelector("dialog[open]"))$("rate").textContent=`${useGpu?"Drawn by the graphics chip (WebGL)":"Drawn by JavaScript, because WebGL is not available"}. ${n?`${n} frames per second.`:"The loop is paused."}`},1000);
+$("rate").textContent=useGpu?"Drawn by the graphics chip (WebGL). 30 frames per second as goal.":"Drawn by JavaScript, because WebGL is not available. Playback may be slow.";
 function tick(now){
- if(playing&&!document.hidden&&!over()&&!setting()&&now-last>=(useGpu?15:31)){drawn++;t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
+ if(playing&&!document.hidden&&!over()&&!setting()&&now-last>=(useGpu?15:31)){t=(t+min(65,now-last)*current().vary.bpm/60000*(slow?.5:1))%1;last=now;frame()}
  requestAnimationFrame(tick);
 }
 refresh();$("nojs").hidden=true;$("app").hidden=false;requestAnimationFrame(tick);
