@@ -38,23 +38,24 @@ test('a guess round hides the EF until the answer and scores it', async ({ page 
 });
 
 test('wall motion decks: every pattern, some without a regional abnormality', async ({ page }) => {
-  expect(await run<string[]>(page, `(()=>{const bad=[];topic='wall';for(let i=0;i<200;i++){start();const p=game.cases.filter(c=>c.pattern),q=game.cases.filter(c=>!c.pattern);if(new Set(p.map(c=>c.pattern)).size!==p.length||p.length<7||!q.some(c=>c.func==='normal')||!q.some(c=>c.func==='low')||game.cases.length!==10)bad.push('deck');if(p.some(c=>c.view!==PAT[c.pattern].view))bad.push('view')}
+  expect(await run<string[]>(page, `(()=>{const bad=[];topic='wall';for(let i=0;i<200;i++){start();const p=game.cases.filter(c=>c.pattern),q=game.cases.filter(c=>!c.pattern);if(new Set(p.map(c=>c.pattern)).size!==p.length||p.length<7||!q.some(c=>c.func==='normal')||!q.some(c=>c.func==='low')||game.cases.length!==10)bad.push('deck');if(p.some(c=>c.view!==PAT[c.pattern].view)||game.cases.some(c=>c.view===3))bad.push('view')}
     topic='both';for(let i=0;i<50;i++){start();const e=game.cases.filter(c=>c.type==='ef').length;if(e!==5||!game.cases.some(c=>c.type==='wall'&&!c.pattern))bad.push('mix')}open('explore');return bad})()`)).toEqual([]);
 });
 
 test('typical supply follows ASE/EACVI 2015, Figure 5', async ({ page }) => {
   expect(await run(page, "SEGS.map(v=>Object.fromEntries(v.map(x=>[x.name,x.v.join(' or ')])))")).toEqual([
     { 'Basal inferoseptal': 'RCA', 'Mid inferoseptal': 'RCA or LAD', 'Apical septal': 'LAD', Apex: 'LAD', 'Apical lateral': 'LAD or LCx', 'Mid anterolateral': 'LAD or LCx', 'Basal anterolateral': 'LAD or LCx' },
-    { 'Mid anterior': 'LAD', 'Mid anterolateral': 'LAD or LCx', 'Mid inferolateral': 'RCA or LCx', 'Mid inferior': 'RCA', 'Mid inferoseptal': 'RCA or LAD', 'Mid anteroseptal': 'LAD' }]);
+    { 'Mid anterior': 'LAD', 'Mid anterolateral': 'LAD or LCx', 'Mid inferolateral': 'RCA or LCx', 'Mid inferior': 'RCA', 'Mid inferoseptal': 'RCA or LAD', 'Mid anteroseptal': 'LAD' },
+    { 'Mid anteroseptal': 'LAD', 'Basal anteroseptal': 'LAD', 'Mid inferolateral': 'RCA or LCx', 'Basal inferolateral': 'RCA or LCx' }, {}]);
   // Every accepted vessel can supply each abnormal segment of its pattern.
   expect(await run(page, "PAT.slice(1).filter(p=>p.v[0]!=='multi').filter(p=>!p.v.every(v=>p.segs.every(id=>SEGS[p.view].find(x=>x.id===id).v.includes(v)))).map(p=>p.name)")).toEqual([]);
 });
 
 test('a tap on each segment selects it, at any size and tilt', async ({ page }) => {
-  await begin(page, /^Wall motion/, false);
-  for (const view of [0, 1]) for (const v of [[1, 1, 0], [.9, 1.04, .07], [1.06, .92, -.07]]) for (let i = 0; i < (view ? 6 : 7); i++) {
+  await begin(page, /^Wall motion/, false); await run(page, 'playing=false;t=0');
+  for (const view of [0, 1, 2]) for (const v of [[1, 1, 0], [.9, 1.04, .07], [1.06, .92, -.07]]) for (let i = 0; i < [7, 6, 4][view]!; i++) {
     const [x, y] = await run<[number, number]>(page, `(()=>{Object.assign(game.cases[0],{view:${view},pattern:0,func:'normal',vary:{...STILL,sx:${v[0]},sy:${v[1]},rot:${v[2]}}});deal();
-      const p=segment({...current(),view},0,SEGS[view][${i}],8),[a,b]=p[p.length>>1],[cx,cy]=view?[268,202]:[279,57],dx=(a-cx)*${v[0]},dy=(b-cy)*${v[1]},r=${v[2]};
+      const p=segment({...current(),view},0,SEGS[view][${i}],8),[a,b]=p[p.length>>1],[cx,cy]=pivot[view],dx=(a-cx)*${v[0]},dy=(b-cy)*${v[1]},r=${v[2]};
       const X=cx+dx*cos(r)-dy*sin(r),Y=cy+dx*sin(r)+dy*cos(r),e=$('scan'),k=Math.min(e.clientWidth/W,e.clientHeight/H);return [(e.clientWidth-W*k)/2+X*k,(e.clientHeight-H*k)/2+Y*k]})()`);
     await page.locator('#scan').click({ position: { x, y } });
     expect(await run<string>(page, 'zones(view,false)[game.pick].name')).toBe(await run<string>(page, `SEGS[${view}][${i}].name`));
@@ -91,14 +92,17 @@ test('a mixed round reports EF and wall motion separately', async ({ page }) => 
 
 test('the graphics chip and the JavaScript fallback draw the same loops, and a lost context recovers', async ({ page }) => {
   expect(await run<unknown[]>(page, `(()=>{playing=false;if(!gpu)return ['no WebGL'];const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d',{willReadFrequently:true}),bad=[];
-    for(let i=0;i<PAT.length;i++)for(const v of i?[PAT[i].view]:[0,1]){const spec={ef:60,pattern:i,view:v,vary:{...STILL,sx:.93,rot:.05,gain:.9}};anatomy(1,0,spec,true);const im=gpu(1,spec);q.clearRect(0,0,W,H);q.drawImage(im,0,0);const A=q.getImageData(0,0,W,H).data;speckle(1,spec);const B=out.data;let m=0;for(const k of points)m+=abs(A[k*4+1]-B[k*4+1]);if(m/points.length>1)bad.push([i,v,m/points.length])}return bad})()`)).toEqual([]);
+    for(let i=0;i<PAT.length;i++)for(const v of i?[PAT[i].view]:[0,1,2,3]){const spec={ef:60,pattern:i,view:v,vary:{...STILL,sx:.93,rot:.05,gain:.9}};anatomy(1,0,spec,true);const im=gpu(1,spec);q.clearRect(0,0,W,H);q.drawImage(im,0,0);const A=q.getImageData(0,0,W,H).data;speckle(1,spec);const B=out.data;let m=0;for(const k of points)m+=abs(A[k*4+1]-B[k*4+1]);if(m/points.length>1)bad.push([i,v,m/points.length])}return bad})()`)).toEqual([]);
   await run(page, "(()=>{window.was=gpu;const c=gpu(0,{...current(),view});c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()})()");
   await expect.poll(() => run<boolean>(page, 'useGpu')).toBe(false); await run(page, 'frame()');
   await expect.poll(() => run<boolean>(page, 'useGpu&&gpu!==was')).toBe(true); await run(page, 'frame()');
 });
 
 test('explore: views, patterns, comparison and playback', async ({ page }) => {
-  await expect(page.getByText('PLAX')).toHaveCount(0);
+  for (const [name, view] of [['PSAX', 'Parasternal short axis'], ['PLAX', 'Parasternal long axis'], ['A5C', 'Apical five-chamber'], ['A4C', 'Apical four-chamber']] as const) {
+    await page.getByRole('button', { name }).click(); await expect(page.locator('#scan')).toHaveAttribute('aria-label', new RegExp(view)); await expect(page.locator('#terr')).toBeEnabled({ enabled: name !== 'A5C' });
+  }
+  await page.getByLabel('Wall motion').selectOption({ label: 'Anteroseptal akinesis' }); await expect(page.getByRole('button', { name: /PLAX/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Wall motion').selectOption('Apical akinesis'); await expect(page.locator('#hint')).toContainText('The EF of the whole outline is'); await expect(page.getByText('Abnormal wall', { exact: true })).toBeVisible();
   await page.getByLabel('Wall motion').selectOption({ label: 'Inferior and inferoseptal akinesis' }); await expect(page.getByRole('button', { name: /PSAX/ })).toHaveAttribute('aria-pressed', 'true'); await expect(page.locator('#esv')).toHaveText('Not calculated for this pattern');
   await page.getByRole('button', { name: /A4C/ }).click(); await expect(page.getByLabel('Wall motion')).toHaveValue('0');
