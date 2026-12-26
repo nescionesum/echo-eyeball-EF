@@ -1,0 +1,468 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline'"><title>Eyeball EF Lab: new view designs</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#07090c;color:#f0f4f8;font:16px/1.5 system-ui,sans-serif}main{max-width:1240px;margin:auto;padding:16px}h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:0}p{margin:2px 0 8px;color:#a3aebb}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0}button,select{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #39434f;background:#12161d;color:inherit;font:inherit;font-weight:600}label{display:inline-flex;gap:8px;align-items:center;min-height:44px}input[type=checkbox]{width:20px;height:20px}input{accent-color:#ffd60a}
+.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:22px}.pic{position:relative}canvas{width:100%;display:block}.tag{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:700;background:#000a;padding:0 5px;border-radius:4px;white-space:nowrap}.off .tag{display:none}</style>
+<main><h1>New views: design preview</h1><p>Simulated loops for sign-off. Not part of the website yet. For education only.</p>
+<div class="bar"><button id="play">Pause</button><button id="ed">Diastole</button><button id="es">Systole</button><label>EF <input id="ef" type="range" min="15" max="80" value="60"><b id="efv">60%</b></label><label><input id="tags" type="checkbox" checked>Labels</label><label><input id="slow" type="checkbox">Half speed</label></div>
+<div class="views" id="views"></div></main><script>
+"use strict";const $=id=>document.getElementById(id);
+const W=520,H=380,P=Math.PI,{sin,cos,abs,min,max,sqrt,exp,round}=Math,ES=.38,BG="#07090c";
+const STILL={sx:1,sy:1,rot:0,gain:1,bpm:62};
+const beat=t=>t<ES?.5-.5*cos(P*t/ES):t<.73?.59+.41*cos(P*(t-ES)/.35):.09+.09*cos(P*(t-.73)/.27);
+/* Segments with their typical supply: ASE/EACVI 2015, Figure 5. A4C: side and point range from the apex. PSAX: start angle, each 60 degrees wide. */
+const VIEWS=["A4C","PSAX","PLAX","A5C"],VIEW_NAMES=["Apical four-chamber","Parasternal short axis","Parasternal long axis"];
+const SEGS=[[
+ {id:"bis",name:"Basal inferoseptal",wall:"Septum",v:["RCA"],side:0,from:39,to:48},{id:"mis",name:"Mid inferoseptal",wall:"Septum",v:["RCA","LAD"],side:0,from:28,to:39},{id:"aps",name:"Apical septal",wall:"Apex",v:["LAD"],side:0,from:9,to:28},
+ {id:"apx",name:"Apex",wall:"Apex",v:["LAD"]},{id:"apl",name:"Apical lateral",wall:"Apex",v:["LAD","LCx"],side:1,from:9,to:28},{id:"mal",name:"Mid anterolateral",wall:"Lateral wall",v:["LAD","LCx"],side:1,from:28,to:39},{id:"bal",name:"Basal anterolateral",wall:"Lateral wall",v:["LAD","LCx"],side:1,from:39,to:48}],[
+ {id:"ma",name:"Mid anterior",wall:"Anterior wall",v:["LAD"],q:280},{id:"mal",name:"Mid anterolateral",wall:"Lateral wall",v:["LAD","LCx"],q:340},{id:"mil",name:"Mid inferolateral",wall:"Lateral wall",v:["RCA","LCx"],q:40},{id:"mi",name:"Mid inferior",wall:"Inferior wall",v:["RCA"],q:100},{id:"mis",name:"Mid inferoseptal",wall:"Septum",v:["RCA","LAD"],q:160},{id:"mas",name:"Mid anteroseptal",wall:"Septum",v:["LAD"],q:220}],[
+ {id:"mas",name:"Mid anteroseptal",wall:"Anteroseptal wall",v:["LAD"],side:0,from:110,to:213},
+ {id:"bas",name:"Basal anteroseptal",wall:"Anteroseptal wall",v:["LAD"],side:0,from:213,to:302},
+ {id:"mil",name:"Mid inferolateral",wall:"Inferolateral wall",v:["RCA","LCx"],side:1,from:69,to:177},
+ {id:"bil",name:"Basal inferolateral",wall:"Inferolateral wall",v:["RCA","LCx"],side:1,from:177,to:280}]];
+/* v: vessels accepted for the whole pattern. mid and half: center and half width in degrees (PSAX). */
+const PAT=[{name:"Uniform contraction"},
+ {view:0,name:"Apical akinesis",segs:["aps","apx","apl"],v:["LAD"],why:"The apex stays nearly still while the base contracts. The LAD typically supplies the apex."},
+ {view:0,name:"Apical dyskinesis",segs:["aps","apx","apl"],v:["LAD"],why:"The apex bulges outward in systole while the base contracts. The LAD typically supplies the apex."},
+ {view:0,name:"Lateral akinesis",segs:["mal","bal"],v:["LAD","LCx"],why:"The lateral wall barely moves while the septum contracts. The LCx or a diagonal branch of the LAD can supply it, so both answers count."},
+ {view:0,name:"Apical ballooning",segs:["mis","aps","apx","apl","mal"],v:["multi"],why:"The apex and both mid walls fail to contract while the base contracts strongly. That crosses more than one territory and fits takotsubo. Echo alone does not exclude LAD occlusion."},
+ {view:1,name:"Anterior and anteroseptal akinesis",segs:["ma","mas"],v:["LAD"],mid:280,half:60,why:"The front of the ring barely moves. The LAD typically supplies the anterior and anteroseptal walls."},
+ {view:1,name:"Inferior and inferoseptal akinesis",segs:["mi","mis"],v:["RCA"],mid:160,half:60,why:"The bottom of the ring next to the RV barely moves. The RCA typically supplies the inferior wall."},
+ {view:1,name:"Lateral akinesis",segs:["mal","mil"],v:["LCx"],mid:40,half:60,why:"The wall opposite the septum barely moves. The LCx is the one vessel that typically reaches both lateral segments."},
+ {view:1,name:"Inferolateral akinesis",segs:["mil"],v:["RCA","LCx"],mid:70,half:30,why:"Only the lower lateral wall barely moves. The RCA or the LCx can supply it, so both answers count."},
+ {view:2,name:"Anteroseptal akinesis",segs:["mas","bas"],v:["LAD"],why:"The upper LV wall shows little systolic thickening or inward motion. The LAD typically supplies the anteroseptum."},
+ {view:2,name:"Inferolateral akinesis",segs:["mil","bil"],v:["RCA","LCx"],why:"The lower LV wall barely thickens while the septum contracts. Either the RCA or the LCx can supply this wall."},
+ {view:2,name:"Mid anteroseptal akinesis",segs:["mas"],v:["LAD"],why:"The mid septum barely thickens. The basal septum near the aortic root still contracts. The mid anteroseptum usually receives LAD supply."},
+ {view:2,name:"Basal inferolateral akinesis",segs:["bil"],v:["RCA","LCx"],why:"The lower wall next to the mitral annulus barely thickens. The mid segment farther left still contracts. Either RCA or LCx supply is possible."}];
+const VESSEL={LAD:"#7cb8ff",RCA:"#c99bff",LCx:"#b8e05a"},VNAME={LAD:"LAD",RCA:"RCA",LCx:"LCx",multi:"More than one territory",normal:"Normal",low:"Globally reduced"};
+/* How much of the normal motion a point keeps: t runs from apex (0) to annulus (1). */
+function keep(pattern,k,t){
+ const up=(a,b)=>min(1,max(0,(t-a)/(b-a)));
+ if(pattern===1)return up(.2,.585);if(pattern===2)return -.5+1.5*up(.2,.585);
+ if(pattern===3)return k<0?1:1-.88*up(.18,.42);if(pattern===4)return -.25+1.45*up(.5,.85);
+ return 1;
+}
+function walls(a,pattern){
+ const b=a*.41,tip=pattern===1?0:pattern===2?-.5:pattern===4?-.25:1;
+ const side=k=>Array.from({length:49},(_,i)=>{
+  const u=i/48,t=u*u,r=keep(pattern,k,t);
+  return [279+23*t+k*(65*sqrt(sin(t*1.68))*(1-.22*t**5))*(1-a*r),57+(180+5*k)*t*(1-b*r)+a*tip*12*(1-t)];
+ });
+ return [side(-1),side(1)];
+}
+/* Loss of motion around the PSAX ring, by angle in degrees. */
+function loss(pattern,deg){const p=PAT[pattern];if(p.half===undefined)return 0;const d=abs(((deg-p.mid)%360+540)%360-180);return .9*min(1,max(0,(p.half+12-d)/24))}
+const ringAt=(a,s,pattern)=>(q,pad=0)=>{const k=1-loss(pattern,q*180/P),r=76*(1-a*k)+pad*(1+.86*a*k)+1.8*sin(5*q+s)+1.7*cos(7*q)+1.3*sin(q*12);return [268+cos(q)*r,202+sin(q)*r*.98]};
+/* One segment of the wall, moved outward by pad. */
+function segment(spec,s,seg,pad){
+ const a=s*motion(spec.ef);
+ if(spec.view===2)return longAxis(a,spec.pattern).arc(seg.side,seg.from,seg.to,pad,30);
+ if(spec.view===1){const at=ringAt(a,s,spec.pattern);return Array.from({length:25},(_,i)=>at((seg.q+1.5+i*57/24)*P/180,pad))}
+ const w=walls(a,spec.pattern),pts=seg.id==="apx"?[...w[0].slice(0,10)].reverse().concat(w[1].slice(1,10)):w[seg.side].slice(seg.from,seg.to+1);
+ return pts.map(([x,y],i)=>{const p=pts[max(0,i-1)],n=pts[min(pts.length-1,i+1)],L=Math.hypot(n[0]-p[0],n[1]-p[1])||1;let nx=(n[1]-p[1])/L,ny=-(n[0]-p[0])/L;if(nx*(x-288)+ny*(y-150)<0){nx=-nx;ny=-ny}return [x+nx*pad,y+ny*pad]});
+}
+/* Single-plane method of disks. */
+function volume([l,r]){
+ const o=[...l].reverse().concat(r),A=l[0],B=[(l[48][0]+r[48][0])/2,(l[48][1]+r[48][1])/2],L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uy=(B[1]-A[1])/L,n=100;
+ let sum=0;
+ for(let i=0;i<n;i++){
+  const d=(i+.5)/n*L,x=[],f=z=>(z[0]-A[0])*ux+(z[1]-A[1])*uy-d;
+  for(let j=1;j<o.length;j++){const p=o[j-1],q=o[j],a=f(p),b=f(q);if(a*b<0){const t=a/(a-b);x.push((p[1]+t*(q[1]-p[1])-A[1])*ux-(p[0]+t*(q[0]-p[0])-A[0])*uy)}}
+  if(x.length>1)sum+=(max(...x)-min(...x))**2*L/n;
+ }
+ return sum;
+}
+const REST=volume(walls(0,0)),left=(a,pattern=0)=>volume(walls(a,pattern))/REST;
+const solved={};
+function motion(ef){
+ if(solved[ef]===undefined){let lo=0,hi=.8,m;for(let i=0;i<24;i++){m=(lo+hi)/2;if(100*(1-left(m))<ef)lo=m;else hi=m}solved[ef]=m}
+ return solved[ef];
+}
+/* Regional parasternal patterns have no outline volume. */
+const outlineEF=s=>PAT[s.pattern].view>0?null:100*(1-left(motion(s.ef),s.pattern));
+
+/* ---------- Drawing ---------- */
+const buf=document.createElement("canvas");buf.width=W;buf.height=H;
+const g=buf.getContext("2d",{willReadFrequently:true}),out=g.createImageData(W,H),grid=new Float32Array(W*H),points=[];
+const field=(sx,sy)=>{
+ const w=Math.ceil(W/sx)+1,n=Float32Array.from({length:w*(Math.ceil(H/sy)+1)},()=>Math.random()*2-1);
+ return grid.map((_,i)=>{let x=(i%W)/sx,y=(i/W|0)/sy,j=(y|0)*w+(x|0);x%=1;y%=1;return (n[j]*(1-x)+n[j+1]*x)*(1-y)+(n[j+w]*(1-x)+n[j+w+1]*x)*y});
+};
+const fine=field(2.9,1.3),salt=field(1,1),mid=field(6,3),cloud=field(13,9),warp=field(18,12),haze=field(33,27);
+for(let i=0;i<grid.length;i++){
+ const x=i%W-260,y=(i/W|0)+6,r=Math.hypot(x,y);
+ if(r<378&&r>25&&abs(x)<y*.94){points.push(i);const a=Math.atan2(x,y);grid[i]=(.92+.13*cos(13*a)+.1*sin(39*a)+.04*sin(215*a))*min(1,(378-r)*.13,(y*.94-abs(x))*.18,(r-25)*.3)}
+}
+const angle=Uint16Array.from(grid,(_,i)=>round(Math.atan2((i/W|0)-202,i%W-268)*180/P)+180);
+/* Draws the speckle on the graphics chip. The same math in JavaScript (speckle) is the fallback, and is slow in browsers that turn off JIT. */
+function startGpu(){
+ const c=document.createElement("canvas");c.width=W;c.height=H;
+ const x=c.getContext("webgl2",{alpha:true,antialias:false,depth:false});if(!x)return null;
+ c.addEventListener("webglcontextlost",()=>{useGpu=false;setTimeout(()=>{if(!document.hidden&&!useGpu){gpu=startGpu();useGpu=!!gpu}},1000)});
+ const prog=x.createProgram();
+ for(const [type,code] of [[x.VERTEX_SHADER,"void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0,1);}"],[x.FRAGMENT_SHADER,`precision highp float;precision highp int;precision highp sampler2D;
+uniform sampler2D src,A,B;uniform vec2 c;uniform float power,gain,ring,mid,half_;uniform int view,pattern;out vec4 o;
+const int W=${W},H=${H};
+int near(float v){return int(floor(v+.5));}
+float at(int i){return texelFetch(src,ivec2(i%W,i/W),0).r*255.;}
+void main(){
+ int col=int(gl_FragCoord.x),row=H-1-int(gl_FragCoord.y),i=row*W+col;
+ vec4 q=texelFetch(A,ivec2(col,row),0);if(q.w<=0.){o=vec4(0);return;}
+ float x=float(col)-c.x,y=float(row)-c.y,u=power*min(1.,min(max(0.,(245.-abs(x))/100.),max(0.,float(367-row)/100.)));
+ if(view==0&&pattern==3){if(x>0.)u*=.3;}
+ else if(view==0&&pattern>0){float span=pattern==4?110.:60.;u*=min(1.,max(pattern==1?0.:-.4,(y-span*.53)/span));}
+ if(view==1){u*=min(1.,max(0.,(205.-abs(y))/95.));if(ring>0.){float d=abs(mod(degrees(atan(y,x))-mid+540.,360.)-180.);u*=1.-.9*clamp((half_+12.-d)/24.,0.,1.);}}
+ vec2 drift=vec2(x*u,y*u*(view==1?1.:.48));
+ if(view==2){
+  float base=smoothstep(-38.,22.,x),far=smoothstep(-18.,18.,y);
+  float k=pattern==9?far:pattern==10?1.-far:pattern==11?max(base,far):pattern==12?1.-far*base:1.;
+  float fade=(1.-smoothstep(84.,154.,abs(y)))*(1.-smoothstep(80.,190.,x));
+  drift=vec2((x+200.)*((pattern==9||pattern==10||pattern==12)?.21:.32),clamp(y*1.24,-46.,66.)*k)*power*fade;
+ }
+ int j=i+near(drift.x+2.*q.x)+W*near(drift.y);if(j<0||j>=W*H||abs(j%W-col)>100)j=i;
+ vec4 n=texelFetch(A,ivec2(j%W,j/W),0);
+ int a=i+near(n.x*7.+3.*n.z)+W*near(n.y*4.2+2.*n.z);if(a<W+4||a>W*H-W-5||abs(a%W-col)>50)a=i;
+ float b=(at(a)*2.+at(a-1)+at(a+1)+at(a-W)+at(a+W)+at(a-3)+at(a+3))/8.;
+ float v=(b*texelFetch(B,ivec2(j%W,j/W),0).x+9.*texelFetch(B,ivec2(col,row),0).y-5.)*q.w*gain,e=1.-min(1.,q.w);
+ o=vec4((vec3(max(v*.98,0.),max(v,0.),max(v*1.03,0.))+vec3(7,9,12)*e)/255.,1);
+}`]]){const h=x.createShader(type);x.shaderSource(h,"#version 300 es\n"+code);x.compileShader(h);x.attachShader(prog,h)}
+ x.linkProgram(prog);if(!x.getProgramParameter(prog,x.LINK_STATUS))return null;
+ x.useProgram(prog);x.bindVertexArray(x.createVertexArray());
+ const at=n=>x.getUniformLocation(prog,n),u=Object.fromEntries(["c","power","gain","ring","mid","half_","view","pattern"].map(n=>[n,at(n)]));
+ const A=new Float32Array(W*H*4),B=new Float32Array(W*H*4);
+ for(let i=0;i<W*H;i++){A.set([warp[i],cloud[i],mid[i],grid[i]],i*4);B[i*4]=.87+cloud[i]*.42+haze[i]*.48+mid[i]*.6+fine[i]*.74+salt[i]*.32;B[i*4+1]=fine[i]}
+ ["src","A","B"].forEach((n,k)=>{x.activeTexture(x.TEXTURE0+k);x.bindTexture(x.TEXTURE_2D,x.createTexture());for(const f of [x.TEXTURE_MIN_FILTER,x.TEXTURE_MAG_FILTER])x.texParameteri(x.TEXTURE_2D,f,x.NEAREST);if(k)x.texImage2D(x.TEXTURE_2D,0,x.RGBA32F,W,H,0,x.RGBA,x.FLOAT,k===1?A:B);x.uniform1i(at(n),k)});
+ x.activeTexture(x.TEXTURE0);if(x.getError())return null;
+ return (s,{ef,view,pattern,vary})=>{
+  if(x.isContextLost())return null;
+  const p=PAT[pattern],on=p.half!==undefined;
+  x.texImage2D(x.TEXTURE_2D,0,x.RGBA,x.RGBA,x.UNSIGNED_BYTE,buf);
+  x.uniform2f(u.c,view===2?211:view===1?268:293,view===2?202:view===1?202:67);x.uniform1f(u.power,view===2?s*motion(ef):s*ef*.0043);x.uniform1f(u.gain,vary.gain);x.uniform1f(u.ring,on?1:0);x.uniform1f(u.mid,on?p.mid:0);x.uniform1f(u.half_,on?p.half:0);x.uniform1i(u.view,view===3?0:view);x.uniform1i(u.pattern,pattern);
+  x.drawArrays(x.TRIANGLES,0,3);return c;
+ };
+}
+let gpu=startGpu(),useGpu=!!gpu;const hadGpu=useGpu;
+/* Phones may drop the graphics context of a page in the background. */
+document.addEventListener("visibilitychange",()=>{if(hadGpu&&!document.hidden&&!useGpu){gpu=startGpu();useGpu=!!gpu}});
+const grey=v=>`rgb(${v},${v},${v})`;
+function ink(d,w,v,fill=0){const p=typeof d==="string"?new Path2D(d):d;if(fill){g.fillStyle=grey(fill);g.fill(p)}if(w){g.lineWidth=w;g.strokeStyle=grey(v);g.stroke(p)}}
+const line=a=>{const p=new Path2D();a.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));return p};
+function oval(x,y,a,b,angle,v){const p=new Path2D();p.ellipse(x,y,a,b,angle,0,P*2);ink(p,0,0,v)}
+/* Parasternal long axis. All coordinates are drawing units, not measurements.
+   X runs from the unseen apex toward the base. At each location, the endocardium,
+   wall texture, overlays and tap targets use a common deformation. */
+const smooth=(x,lo,hi)=>{const f=max(0,min(1,(x-lo)/(hi-lo)));return f*f*(3-2*f)};
+const mix=(a,b,f)=>a+(b-a)*f;
+const pivot=[[279,57],[268,202],[233,205],[279,57]];
+const fan=new Path2D();
+fan.moveTo(260,-6);
+fan.arc(260,-6,378,P/2-Math.atan(.94),P/2+Math.atan(.94));
+fan.closePath();
+
+function longAxis(a,pattern){
+ const defect=PAT[pattern].segs||[];
+ const damaged=id=>defect.includes(id);
+ const drift=a*((damaged("bas")||damaged("bil")) ? .21 : .32);
+ const X=x=>x-(x-16)*drift;
+ function point(k,x,pad=0){
+  const far=k===1;
+  const basal=far?smooth(x,151,203):smooth(x,188,238);
+  const loss=mix(+damaged(far?"mil":"mas"),+damaged(far?"bil":"bas"),basal);
+  const drive=a*(1-.985*loss);
+  const y=far?
+    282-76*((x-215)/247)**2-6*smooth(x,240,286)+1.1*sin(x/18)-drive*(88-36*smooth(x,192,280)):
+    132+29*exp(-(((x+24)/90)**2))+15*exp(-(((x-246)/71)**2))-22*smooth(x,251,340)+1.3*cos(x/17)
+     +drive*(57-65*smooth(x,210,315));
+  const taper=far?1-.15*smooth(x,243,280):1-.68*smooth(x,254,316);
+  return [X(x),y+(far?1:-1)*pad*(1+1.32*drive)*taper];
+ }
+ const arc=(k,beg,end,pad=0,n=56)=>Array.from({length:n+1},(_,i)=>point(k,mix(beg,end,i/n),pad));
+ return {point,arc,X};
+}
+function longEcho(a,s,phase,pattern,paint){
+ const {point,arc,X}=longAxis(a,pattern);
+ const upper=arc(0,-22,310),lower=arc(1,-22,280);
+ const edge=line(upper);edge.moveTo(...lower[0]);
+ for(let i=1;i<lower.length;i++)edge.lineTo(...lower[i]);
+ if(!paint)return edge;
+ const [ax,ay]=point(0,310),[px,py]=point(1,280);
+ const bx=ax+27,by=ay+66,mx=bx-34,my=by+11;
+ // Aortic ejection is bracketed by two brief intervals with both valves shut.
+ const eject=smooth(phase,.018,.065)*(1-smooth(phase,.315,ES));
+ const fill=smooth(phase,.425,.52)*(1-smooth(phase,.905,.997));
+ const opening=fill*(.26+.74*exp(-(((phase-.545)/.093)**2))+.42*exp(-(((phase-.89)/.066)**2)));
+ const bright=(path,w,v,border=0)=>{if(border)ink(path,w+4,border);ink(path,w,v)};
+ // Far field, posterior pericardial reflection and descending aorta in cross section.
+ ink("M-12 285Q168 402 352 340T540 262",50,58);
+ const daX=361-2*s,daY=320-2*s;
+ oval(daX,daY,35+2*s,30+2*s,-.25,105);
+ oval(daX,daY,30+2*s,25+2*s,-.25,168);
+ oval(daX,daY,25+2*s,21+2*s,-.25,13);
+ // RV outflow tract, bounded below by the moving septum.
+ const roof=59+17*s;
+ const rv=new Path2D(`M91 122 Q166 ${roof-29} 248 ${roof} Q304 ${roof+15} 362 ${roof-18} L${ax+4} ${ay-3} L${X(168)} 164 Z`);
+ ink(rv,15,91,11);
+ ink(`M109 105 Q173 ${roof-25} 248 ${roof+1} Q304 ${roof+15} 362 ${roof-18}`,5,142);
+ ink(`M132 74 Q209 ${roof-22} 320 ${roof-13} M179 39 Q248 21 309 38`,6,130);
+ ink(`M${X(163)} ${point(0,163,20)[1]} q20 -9 42 -10 m-12 5 l-22 -22`,4,83);
+ // Left atrium. Its atrioventricular boundary travels with the mitral annulus.
+ const la=`M${mx} ${my} Q${bx+58} ${by-4} 418 ${by-32} C441 168 443 214 428 236 Q398 272 346 ${275+4*s} Q${px+20} ${py+13} ${px} ${py}`;
+ ink(la,17,92,12);ink(la,5,150);
+ ink(`M${px-6} ${py+30} Q356 ${312+3*s} 424 264 T500 196`,9,205);
+ // Continuous dark lumen through the LV outflow tract and aortic sinuses.
+ const front=`M${ax} ${ay} c16 -14 31 -25 52 -25 l92 -41`;
+ const back=`M${mx} ${my} L${bx} ${by} c19 0 39 -6 49 -20 l101 -42`;
+ const lumen=line(upper);
+ lumen.bezierCurveTo(ax+16,ay-14,ax+31,ay-25,ax+52,ay-25);
+ lumen.lineTo(ax+144,ay-66);lumen.lineTo(bx+150,by-62);lumen.lineTo(bx+49,by-20);
+ lumen.bezierCurveTo(bx+39,by-6,bx+19,by,bx,by);
+ lumen.lineTo(mx,my);lumen.lineTo(px,py);
+ for(let i=lower.length-2;i>=0;i--)lumen.lineTo(...lower[i]);
+ lumen.closePath();ink(lumen,0,0,11);
+ bright(front,5,175,105);bright(back,6,191,119);
+ // Myocardium thickens locally. Only the visible pair of walls is outlined.
+ for(const k of [0,1]){
+  const end=k?280:310,inner=k?lower:upper,outer=arc(k,-22,end,k?25:23);
+  const layer=line(inner.concat([...outer].reverse()));layer.closePath();ink(layer,0,0,k?93:86);
+  ink(line(arc(k,-22,end-4,11)),8,72);
+  ink(line(outer),k?7:4,k?138:139);
+  ink(line(inner),4.8,k?151:140);
+  if(k){
+   ink(line(arc(1,-22,278,33)),15,150);
+   ink(line(arc(1,-22,276,35)),8,238);
+  }else ink(line(arc(0,158,255,6)),2,111);
+ }
+ // Leaflets with faint chordae. The longer anterior leaflet opens toward the septum.
+ const meetX=px-30,meetY=mix(my,py,.61);
+ const tipX=mix(meetX,mx-72,opening)-13*sin(P*opening);
+ const tipY=mix(meetY,point(0,225)[1]+12,opening);
+ const rearX=mix(meetX,px-43,opening)-4*sin(P*opening),rearY=mix(meetY,point(1,227)[1]-13,opening);
+ const [cx,cy]=point(1,150,-14);
+ ink(`M${tipX} ${tipY} L${mix(tipX,cx,.55)} ${mix(tipY,cy,.55)} M${rearX} ${rearY} L${mix(rearX,cx,.6)} ${mix(rearY,cy,.6)}`,1.6,78);
+ const ant=`M${mx} ${my} C${mx-22} ${my+6-9*opening} ${tipX+13} ${tipY-12+19*opening} ${tipX} ${tipY}`;
+ const post=`M${px} ${py} Q${px-9} ${rearY+9} ${rearX} ${rearY}`;
+ bright(ant,5.2,225,93);bright(post,4.8,217,86);
+ oval(mx,my,5,4,-.3,192);oval(px,py,6,5,.4,179);
+ // Both visible aortic cusps meet centrally in diastole, then separate in ejection.
+ const topX=ax+24+10*eject,topY=ay+23-32*eject;
+ const botX=ax+24+28*eject,botY=ay+23+11*eject;
+ const av=`M${ax} ${ay} Q${ax+7} ${ay+19-22*eject} ${topX} ${topY} M${bx} ${by} Q${bx-7+20*eject} ${by-17+8*eject} ${botX} ${botY}`;
+ bright(av,3.6,216,77);
+ return edge;
+}
+
+/* Apical five-chamber: the A4C ventricle, with the septum ending at the outflow tract and the aortic root between the atria. */
+function walls5(a,pattern){const [l,r]=walls(a,pattern);return [l.map(([x,y],i)=>{const f=smooth(i/48,.5,1);return [x-17*f,y-3*f]}),r]}
+function fiveChamber(a,s,o,phase,pattern,paint){
+ const [l,r]=walls5(a,pattern),lv=line([...l].reverse().concat(r));if(!paint)return lv;
+ const [x,y]=l[48],[u,v]=r[48],[m,n]=r[32],qx=x+53,qy=y+11,h=128+20*s,z=y-6;
+ const eject=smooth(phase,.018,.065)*(1-smooth(phase,.315,ES));
+ // RV and RA, smaller than in A4C
+ ink(`M246 82Q176 96 139 153Q${h-14} 186 ${h} ${z}C80 242 74 306 140 320Q190 326 ${x-16} 296L${x-13} ${z}Q232 135 246 82`,17,88,15);
+ ink(`M${h-20} 240Q86 318 170 325 M${h-12} ${z-5} Q143 139 196 100`,6,137);
+ ink(`M${h} ${z} q10 ${-27*o-7} ${32-23*o} ${-5-19*o} M${x-19} ${z+5} q-10 -8 ${h+32-x+19+24*o} ${-10-o*21} M150 146L203 176`,5,150);
+ // LA, displaced laterally by the root
+ const la=`M${qx} ${qy}Q${qx-6} ${qy+58} 306 336Q354 364 377 306Q387 268 ${u} ${v}`;ink(la,15,90,14);
+ // Aortic root and proximal ascending aorta
+ const front=`M${x} ${y} C${x-15} ${y+13} ${x-14} ${y+34} ${x} ${y+45} Q${x+6} ${y+76} ${x+19} ${y+100}`,back=`${qx+7} ${y+104} Q${qx-3} ${qy+68} ${qx-3} ${qy+42} C${qx+9} ${qy+30} ${qx+9} ${qy+12} ${qx} ${qy}`;
+ ink(front+" L"+back+"Z",13,100,12);
+ // LV
+ ink(lv,45+23*a,110,10);ink(lv,36+23*a,92);ink(lv,23+25*a,75);ink(lv,0,0,13);ink(lv,5,134);
+ // The atrium lies below the annulus, in front of the wall's thick edge
+ const floor=new Path2D(la+`Q${(qx+u)/2} ${(qy+v)/2-14} ${qx} ${qy}Z`);ink(floor,0,0,14);ink(la,5,158);
+ // Reopen the outflow tract over the myocardium
+ const out=new Path2D(`M${x+3} ${y-16} L${x+2} ${y} C${x-12} ${y+13} ${x-11} ${y+34} ${x+3} ${y+45} Q${x+9} ${y+76} ${x+22} ${y+100} Q${(x+qx)/2+13} ${y+112} ${qx+4} ${y+102} Q${qx-6} ${qy+68} ${qx-6} ${qy+42} C${qx+6} ${qy+30} ${qx+6} ${qy+12} ${qx-3} ${qy} L${qx-2} ${y-16}Z`);ink(out,0,0,12);
+ ink(front,4.5,168);ink("M"+back,4.5,172);
+ // Aortic cusps
+ const c=(x+qx)/2-1,d=(y+qy)/2;
+ ink(`M${x-1} ${y+3} Q${x+7+2*eject} ${d+13} ${c-22*eject} ${d+7+22*eject} M${qx} ${qy+2} Q${qx-9+4*eject} ${d+16} ${c+21*eject} ${d+7+24*eject}`,3.6,205);
+ // Mitral leaflets: anterior from the root, posterior from the lateral annulus
+ const w=u-qx,ex=qx+w*.58,ey=(qy+v)/2-9;
+ ink(`M${qx} ${qy} Q${qx+9-7*o} ${qy-7-22*o} ${ex-27*o} ${ey-36*o} M${u} ${v} Q${u-8} ${v-10} ${ex+17*o} ${ey-21*o}`,6,211);
+ oval(m-5,n+14,11,22,-.29,105);ink(`M${m-7} ${n+12}L${ex+20} ${ey-6} M${m-8} ${n+20}L${ex+16} ${ey}`,1.8,104);
+ return lv;
+}
+
+/* Drawing, overlays and hit-testing use the same pivot for each view. */
+function place(c,{view,vary:v}){const [x,y]=pivot[view];c.translate(x,y);c.rotate(v.rot);c.scale(v.sx,v.sy);c.translate(-x,-y)}
+/* Returns the LV outline and the abnormal part of it. */
+function anatomy(s,o,spec,paint,phase=0){
+ const a=s*motion(spec.ef),{view,pattern}=spec;
+ if(paint){
+  g.fillStyle="#303030";g.fillRect(0,0,W,H);g.lineCap=g.lineJoin="round";
+  ink("M52 68 Q265 -18 496 72",55,91);ink("M165 54 Q245 34 370 52",5,161);ink("M0 272 Q230 413 516 270",9,98);
+  g.save();place(g,spec);
+ }
+ let lv;
+ if(!view){
+  const [l,r]=walls(a,pattern),[x,y]=l[48],[u,v]=r[48],[m,n]=r[32];
+  lv=line([...l].reverse().concat(r));
+  if(paint){
+   const z=y-14,h=141+20*s;
+   ink(`M252 89Q193 98 155 155Q${h-12} 184 ${h} ${z}C92 242 77 320 165 327Q228 334 242 298L${x-8} ${z}Q251 135 252 89`,17,88,15);
+   ink(`M${x} ${y}Q223 322 269 344Q334 376 371 309Q384 267 ${u} ${v}`,17,97,14);ink(`M${x} ${y}Q223 322 269 344Q334 376 371 309Q384 267 ${u} ${v}`,5,162);
+   ink(`M${h-22} 240Q80 331 191 335 M${h-12} ${z-5} Q157 143 205 105`,6,137);
+   ink(`M${h} ${z} q10 ${-27*o-7} ${36-25*o} ${-6-19*o} M${x-15} ${z+6} q-11 -8 ${h+36-x+15+26*o} ${-12-o*22} M163 148L215 174`,5,150);
+   ink(lv,45+23*a,110,10);ink(lv,36+23*a,92);ink(lv,23+25*a,75);ink(lv,0,0,13);ink(lv,5,134);
+   ink(`M${x} ${y} Q${x+14} ${y-4-o*26} ${x+(u-x)*.57-o*25} ${y-7-o*38} M${u} ${v} Q${u-9} ${v-11} ${x+(u-x)*.57+o*22} ${y-7-o*25}`,6,211);
+   oval(m-5,n+14,12,24,-.29,105);ink(`M${m-7} ${n+12}L${u-22} ${v-15} M${m-8} ${n+20}L${u-26} ${v-9}`,2,112);
+  }
+ }else if(view===3){
+  lv=fiveChamber(a,s,o,phase,pattern,paint);
+ }else if(view===2){
+  lv=(spec.first?longEchoFirst:longEcho)(a,s,phase,pattern,paint);
+ }else{
+  const at=ringAt(a,s,pattern),ring=pad=>line(Array.from({length:101},(_,i)=>at(i*P/50,pad)));
+  lv=ring(0);
+  if(paint){
+   ink(`M149 215Q97 154 172 87Q231 ${32+15*s} 322 ${89+8*s}L265 170L181 234Z`,17,105,8);ink("M121 274 Q234 400 394 274",12,161);
+   ink(ring(26),6,136,102);ink(ring(17),10,76);ink(lv,5,142,14);
+   for(const q of [.77,2.19]){const r=60*(1-a*(1-loss(pattern,q*180/P)));oval(268+r*cos(q),202+r*sin(q),17+a*4,12+a*4,q,142)}
+  }
+ }
+ if(paint)g.restore();
+ return lv;
+}
+function speckle(s,{ef,view,pattern,vary}){
+ const src=g.getImageData(0,0,W,H).data,d=out.data,cx=view===2?211:view===1?268:293,cy=view===1||view===2?202:67,low=pattern===1?0:-.4,span=pattern===4?110:60,still=view===1&&pattern?Array.from({length:361},(_,d)=>1-loss(pattern,d-180)):null;
+ const power=view===2?s*motion(ef):0;
+ for(const i of points){
+  const row=i/W|0,col=i%W,x=col-cx,y=row-cy;
+  let u=s*ef*.0043*min(1,max(0,(245-abs(x))/100),max(0,(367-row)/100));
+  if(!view&&pattern===3){if(x>0)u*=.3}else if(!view&&pattern)u*=min(1,max(low,(y-span*.53)/span));
+  if(view===1)u*=min(1,max(0,(205-abs(y))/95))*(still?still[angle[i]]:1);
+  let dx=x*u,dy=y*u*(view===1?1:.48);
+  if(view===2){
+   const base=smooth(x,-38,22),far=smooth(y,-18,18);
+   const k=pattern===9?far:pattern===10?1-far:pattern===11?max(base,far):pattern===12?1-far*base:1;
+   const move=power*(1-smooth(abs(y),84,154))*(1-smooth(x,80,190));
+   dx=(x+200)*(pattern===9||pattern===10||pattern===12?.21:.32)*move;
+   dy=max(-46,min(66,y*1.24))*k*move;
+  }
+  let j=i+round(dx+2*warp[i])+W*round(dy);if(j<0||j>=grid.length||abs(j%W-col)>100)j=i;
+  let a=i+round(warp[j]*7+3*mid[j])+W*round(cloud[j]*4.2+2*mid[j]);if(a<W+4||a>grid.length-W-5||abs(a%W-col)>50)a=i;
+  const k=a*4,b=(src[k]*2+src[k-4]+src[k+4]+src[k-W*4]+src[k+W*4]+src[k-12]+src[k+12])/8;
+  const c=(b*(.87+cloud[j]*.42+haze[j]*.48+mid[j]*.6+fine[j]*.74+salt[j]*.32)+9*fine[i]-5)*grid[i]*vary.gain,e=1-min(1,grid[i]),f=i*4;
+  d[f]=max(c*.98,0)+7*e;d[f+1]=max(c,0)+9*e;d[f+2]=max(c*1.03,0)+12*e;d[f+3]=255;
+ }
+ g.putImageData(out,0,0);return buf;
+}
+function echo(canvas,spec,t,{guide,zoom,square,pick,terr}){
+ const s=beat(t),o=t<.42?0:min(1,exp(-(((t-.55)/.10)**2))+.66*exp(-(((t-.89)/.08)**2)));
+ const {view,pattern}=spec,lv=anatomy(s,o,spec,true,t),img=useGpu&&gpu(s,spec)||speckle(s,spec);
+ const w=(square?H:W)*2,ctx=canvas.getContext("2d");
+ if(canvas.width!==w||canvas.height!==H*2){canvas.width=w;canvas.height=H*2}
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=BG;ctx.fillRect(0,0,w,H*2);ctx.scale(2,2);
+ if(square||zoom){
+  const scale=view===2?(square?1.24:1.48):1.49;
+  ctx.translate(w/4,H/2);ctx.scale(scale,scale);ctx.translate(...[[-298,-150],[-268,-202],[-224,-205],[-298,-170]][view]);
+ }
+ ctx.filter="blur(1.1px)";ctx.drawImage(img,0,0);ctx.filter="none";
+ if(!guide&&!pick&&!terr)return;
+ ctx.save();if(view===2)ctx.clip(fan);
+ place(ctx,spec);ctx.lineCap="round";ctx.lineJoin="round";
+ const seg=(x,pad,at=s)=>line(segment(spec,at,x,pad)),wide=view?13:11;
+ if(terr){ctx.lineCap="butt";ctx.lineWidth=9;ctx.globalAlpha=.8;for(const x of SEGS[view]){const p=seg(x,wide);ctx.strokeStyle=VESSEL[x.v[0]];ctx.stroke(p);if(x.v[1]){ctx.strokeStyle=VESSEL[x.v[1]];ctx.setLineDash([7,7]);ctx.stroke(p);ctx.setLineDash([])}}ctx.globalAlpha=1;ctx.lineCap="round"}
+ if(pick){ctx.lineWidth=17;ctx.strokeStyle="#ffffff8c";const on=SEGS[view].filter(x=>pick.includes(x.id));for(const x of on)ctx.stroke(seg(x,wide))}
+ if(guide){
+  ctx.lineWidth=1.8;ctx.strokeStyle="#ffc46b";ctx.setLineDash([5,4]);ctx.stroke(anatomy(0,0,spec,false));ctx.setLineDash([]);
+  if(pattern&&PAT[pattern].view===view){ctx.strokeStyle="#ff8d7c";ctx.lineWidth=8;for(const x of SEGS[view])if(PAT[pattern].segs.includes(x.id))ctx.stroke(seg(x,0))}
+  ctx.strokeStyle="#62f0d6";ctx.lineWidth=2;ctx.stroke(lv);
+ }
+ ctx.restore();
+}
+
+function longEchoFirst(a,s,phase,pattern,paint){
+ const {point,arc,X}=longAxis(a,pattern);
+ const upper=arc(0,-22,310),lower=arc(1,-22,280);
+ const edge=line(upper);edge.moveTo(...lower[0]);
+ for(let i=1;i<lower.length;i++)edge.lineTo(...lower[i]);
+ if(!paint)return edge;
+ const [ax,ay]=point(0,310),[px,py]=point(1,280);
+ const bx=ax+24,by=ay+55,mx=bx-36,my=by+15;
+ // Aortic ejection is bracketed by two brief intervals with both valves shut.
+ const eject=smooth(phase,.018,.065)*(1-smooth(phase,.315,ES));
+ const fill=smooth(phase,.425,.52)*(1-smooth(phase,.905,.997));
+ const opening=fill*(.26+.74*exp(-(((phase-.545)/.093)**2))+.42*exp(-(((phase-.89)/.066)**2)));
+ const bright=(path,w,v,border=0)=>{if(border)ink(path,w+4,border);ink(path,w,v)};
+ // Far field, posterior pericardial reflection and descending aorta in cross section.
+ ink("M-12 269Q168 392 352 327T540 246",47,65);
+ ink("M42 283Q184 379 363 315T522 249",9,106);
+ const daX=361-2*s,daY=320-2*s;
+ oval(daX,daY,35+2*s,30+2*s,-.25,105);
+ oval(daX,daY,30+2*s,25+2*s,-.25,168);
+ oval(daX,daY,25+2*s,21+2*s,-.25,13);
+ // RV outflow tract, bounded below by the moving septum.
+ const roof=59+17*s;
+ const rv=new Path2D(`M91 122 Q166 ${roof-29} 248 ${roof} Q304 ${roof+15} 362 ${roof-18} L${ax+4} ${ay-3} L${X(168)} 164 Z`);
+ ink(rv,15,91,11);
+ ink(`M109 105 Q173 ${roof-25} 248 ${roof+1} Q304 ${roof+15} 362 ${roof-18}`,5,142);
+ ink(`M132 74 Q209 ${roof-22} 320 ${roof-13} M179 39 Q248 21 309 38`,6,130);
+ ink(`M${X(163)} ${point(0,163,20)[1]} q20 -9 42 -10 m-12 5 l-22 -22`,4,83);
+ // Left atrium. Its atrioventricular boundary travels with the mitral annulus.
+ const la=`M${mx} ${my} Q${bx+62} ${by-7} 432 ${by-28} C464 153 467 219 448 247 Q405 290 344 ${289+4*s} Q${px+20} ${py+17} ${px} ${py}`;
+ ink(la,19,92,12);ink(la,5,150);
+ ink(`M${px-9} ${py+29} Q358 330 443 279 T520 222`,8,171);
+ ink(`M${px+35} ${py+12} Q371 296 434 260`,5,136);
+ // Continuous dark lumen through the LV outflow tract and aortic sinuses.
+ const front=`M${ax} ${ay} c16 -14 31 -25 52 -25 l92 -41`;
+ const back=`M${mx} ${my} L${bx} ${by} c19 0 39 -6 49 -20 l101 -42`;
+ const lumen=line(upper);
+ lumen.bezierCurveTo(ax+16,ay-14,ax+31,ay-25,ax+52,ay-25);
+ lumen.lineTo(ax+144,ay-66);lumen.lineTo(bx+150,by-62);lumen.lineTo(bx+49,by-20);
+ lumen.bezierCurveTo(bx+39,by-6,bx+19,by,bx,by);
+ lumen.lineTo(mx,my);lumen.lineTo(px,py);
+ for(let i=lower.length-2;i>=0;i--)lumen.lineTo(...lower[i]);
+ lumen.closePath();ink(lumen,0,0,11);
+ bright(front,5,175,105);bright(back,6,191,119);
+ // Myocardium thickens locally. Only the visible pair of walls is outlined.
+ for(const k of [0,1]){
+  const end=k?280:310,inner=k?lower:upper,outer=arc(k,-22,end,k?25:23);
+  const layer=line(inner.concat([...outer].reverse()));layer.closePath();ink(layer,0,0,k?93:86);
+  ink(line(arc(k,-22,end-4,11)),8,72);
+  ink(line(outer),k?7:4,k?138:139);
+  ink(line(inner),4.8,k?151:140);
+  if(k){
+   ink(line(arc(1,-22,278,32)),11,120);
+   ink(line(arc(1,-22,276,34)),6,194);
+   ink(line(arc(1,62,242,19)),3,113);
+  }else ink(line(arc(0,158,255,6)),2,111);
+ }
+ // Papillary muscle and a small bundle of chordae. The longer anterior leaflet
+ // opens toward the septum and the shorter posterior leaflet toward the free wall.
+ const [papX,papY]=point(1,147,-27/(1+.72*a));
+ const [baseX,baseY]=point(1,65,4);
+ const pap=`M${baseX} ${baseY} Q${papX-38} ${papY+1} ${papX-3} ${papY-9} q20 -3 14 12 Q${papX-5} ${papY+13} ${X(120)} ${point(1,120)[1]+2}Z`;
+ ink(pap,3,128,97);
+ ink(`M${baseX-1} ${baseY-4} Q${papX-29} ${papY-10} ${papX+3} ${papY-8}`,3.8,146);
+ ink(`M${X(89)} ${point(1,89)[1]-9} q24 -12 48 -11`,4,94);
+ const meetX=px-30,meetY=mix(my,py,.61);
+ const tipX=mix(meetX,mx-72,opening)-13*sin(P*opening);
+ const tipY=mix(meetY,point(0,225)[1]+12,opening);
+ const rearX=mix(meetX,px-43,opening)-4*sin(P*opening),rearY=mix(meetY,point(1,227)[1]-13,opening);
+ ink(`M${papX-2} ${papY-6} Q${papX+30} ${mix(papY,tipY,.58)} ${tipX} ${tipY}
+     M${papX+4} ${papY-1} Q${papX+43} ${mix(papY,rearY,.7)} ${rearX} ${rearY}`,2,115);
+ ink(`M${papX-8} ${papY-4} L${tipX+8} ${tipY+1} M${papX+8} ${papY+4} L${rearX+7} ${rearY+3}`,1.4,79);
+ const ant=`M${mx} ${my} C${mx-22} ${my+6-9*opening} ${tipX+13} ${tipY-12+19*opening} ${tipX} ${tipY}`;
+ const post=`M${px} ${py} Q${px-9} ${rearY+9} ${rearX} ${rearY}`;
+ bright(ant,5.2,225,93);bright(post,4.8,217,86);
+ oval(mx,my,5,4,-.3,192);oval(px,py,6,5,.4,179);
+ // Both visible aortic cusps meet centrally in diastole, then separate in ejection.
+ const topX=ax+24+10*eject,topY=ay+23-32*eject;
+ const botX=ax+24+28*eject,botY=ay+23+11*eject;
+ const av=`M${ax} ${ay} Q${ax+7} ${ay+19-22*eject} ${topX} ${topY} M${bx} ${by} Q${bx-7+20*eject} ${by-17+8*eject} ${botX} ${botY}`;
+ bright(av,3.6,216,77);
+ return edge;
+}
+
+
+const LIST=[{title:"PLAX, revised",note:"Based on the ChatGPT version, adjusted against the ASE example image.",view:2,pats:1,tags:[["RV",232,88],["Septum",196,133],["LV",130,208],["LVOT",268,152],["Ao",372,128],["LA",372,222],["Inferolateral wall",140,290],["Desc. aorta",362,322]]},
+{title:"A5C, new",note:"Built from the existing A4C, tilted anteriorly.",view:3,tags:[["RV",168,185],["RA",158,265],["LV",282,140],["LVOT",265,218],["Ao",262,282],["LA",340,285]]},
+{title:"PLAX, ChatGPT version",note:"Unchanged, for comparison.",view:2,first:true,tags:[]}];
+let play=true,t=0,last=0;
+for(const [i,v] of LIST.entries()){v.pattern=0;const d=document.createElement("section");d.innerHTML=`<h2>${v.title}</h2><p>${v.note}</p>${v.pats?`<select aria-label="PLAX wall motion" id="pat"><option value="0">Normal wall motion</option>${PAT.map((p,k)=>p.view===2?`<option value="${k}">${p.name}</option>`:"").join("")}</select>`:""}<div class="pic"><canvas></canvas>${v.tags.map(([n,x,y])=>`<span class="tag" style="left:${x/5.2}%;top:${y/3.8}%">${n}</span>`).join("")}</div>`;$("views").append(d);v.c=d.querySelector("canvas")}
+const draw=()=>LIST.forEach(v=>echo(v.c,{ef:+$("ef").value,pattern:v.pattern,view:v.view,first:v.first,vary:STILL},t,{}));
+const stop=x=>{play=false;t=x;$("play").textContent="Play";draw()};
+$("play").onclick=()=>{play=!play;$("play").textContent=play?"Pause":"Play"};$("ed").onclick=()=>stop(0);$("es").onclick=()=>stop(ES);
+$("ef").oninput=()=>{$("efv").textContent=$("ef").value+"%";draw()};$("tags").onchange=e=>$("views").classList.toggle("off",!e.target.checked);$("pat").onchange=e=>{LIST[0].pattern=+e.target.value;draw()};
+(function tick(now){if(play&&!document.hidden&&now-last>=15){t=(t+Math.min(65,now-last)*62/60000*($("slow").checked?.5:1))%1;last=now;draw()}requestAnimationFrame(tick)})(0);
+</script></html>
